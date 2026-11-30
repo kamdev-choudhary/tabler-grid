@@ -1,22 +1,43 @@
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { defaultRangeExtractor, useVirtualizer, type Range } from "@tanstack/react-virtual";
 import {
+  useCallback,
   useEffect,
-  useState,
-  type FocusEvent,
+  useLayoutEffect,
+  useRef,
   type KeyboardEvent,
   type RefObject,
 } from "react";
 import { useGrid } from "../../core/context.ts";
+import { summaryColumns } from "../footer/summary-row.tsx";
 import { GridOverlay } from "../overlays/grid-overlay.tsx";
+import {
+  isTextField,
+  useActiveCell,
+  useGridNav,
+  WIDGET_SELECTOR,
+} from "./grid-nav.ts";
 import { GridRow } from "./grid-row.tsx";
 
 /** Load the next page when this close to the end (infinite mode). */
 const LOAD_MORE_THRESHOLD = 10;
+/** The sticky header and summary rows (h-10), kept clear when scrolling a row into view. */
+const BAR_HEIGHT = 40;
+/** Renders after a keyboard move to wait for the target cell before giving up. */
+const FOCUS_ATTEMPTS = 10;
 
 /**
  * The rows, virtualized: only rows near the visible area are in the DOM, so thousands of rows
- * scroll smoothly. Also handles keyboard navigation between cells (arrows, Home/End,
- * PageUp/PageDown, Enter or F2 to edit, Space to select).
+ * scroll smoothly. Also the grid's keyboard model (registered with DataGrid, which listens on the
+ * whole grid so the header row takes part):
+ *
+ * - one tab stop: the active cell (header or body); widgets inside cells are not tab stops
+ * - arrows, Home/End (Ctrl for the corners), PageUp/PageDown; ArrowUp from the first row goes
+ *   to the header row
+ * - Enter or F2 edits an editable cell; on a cell with a widget (checkbox, toggle, menu button),
+ *   Enter activates it and F2 focuses it; Escape in a widget goes back to its cell
+ * - Enter on other cells opens the row (onRowClick); Space selects it
+ * - ArrowRight/ArrowLeft expand and collapse a group row; Enter toggles it
+ * - header cells: Enter sorts (Shift adds to the sort), Alt+ArrowDown or F2 opens the column menu
  */
 export function GridBody({
   scrollRef,
@@ -25,11 +46,38 @@ export function GridBody({
   scrollRef: RefObject<HTMLDivElement | null>;
   viewportWidth: number;
 }) {
-  const { table, data, infinite, rowHeight, editing, byField, props } =
-    useGrid();
+  const grid = useGrid();
+  const { table, data, infinite, rowHeight, editing, byField, props } = grid;
+  const nav = useGridNav();
+  const stored = useActiveCell(nav);
   const rows = table.getRowModel().rows;
-  const [active, setActive] = useState({ row: 0, col: 1 });
+  const columns = [
+    ...table.getStartVisibleLeafColumns(),
+    ...table.getCenterVisibleLeafColumns(),
+    ...table.getEndVisibleLeafColumns(),
+  ];
+  const columnCount = columns.length;
 
+  // Rows and columns come and go (filters, paging, hiding): keep the position on a real cell.
+  const clampRow = (row: number) =>
+    rows.length === 0 ? -1 : Math.max(-1, Math.min(rows.length - 1, row));
+  const clampCol = (col: number) => Math.max(1, Math.min(columnCount, col));
+  const active = { row: clampRow(stored.row), col: clampCol(stored.col) };
+
+  // The active row stays rendered even when scrolled far away, so the focused cell isn't
+  // removed from under the keyboard and Tab comes back to it.
+  const activeRow = active.row;
+  const rangeExtractor = useCallback(
+    (range: Range) => {
+      const indexes = defaultRangeExtractor(range);
+      if (activeRow < 0 || activeRow >= range.count || indexes.includes(activeRow))
+        return indexes;
+      return [...indexes, activeRow].toSorted((a, b) => a - b);
+    },
+    [activeRow],
+  );
+
+  const hasSummary = summaryColumns(grid) !== null;
   // No React Compiler in this repo; TanStack Virtual's fresh functions are expected.
   // oxlint-disable-next-line react/incompatible-library
   const virtualizer = useVirtualizer({
@@ -38,6 +86,10 @@ export function GridBody({
     estimateSize: () => rowHeight,
     getItemKey: (index) => rows[index]?.id ?? index,
     overscan: 8,
+    rangeExtractor,
+    // Item offsets don't include the sticky header above the rows: keep a row scrolled to the
+    // bottom clear of the header's height and of the sticky summary row.
+    scrollPaddingEnd: BAR_HEIGHT + (hasSummary ? BAR_HEIGHT : 0),
   });
 
   // Row height changes with density: measure again.
@@ -54,54 +106,136 @@ export function GridBody({
       data.fetchNextPage();
   }, [infinite, data, lastIndex, rows.length]);
 
-  if (rows.length === 0)
-    return (
-      <div role="rowgroup">
-        <GridOverlay viewportWidth={viewportWidth} />
-      </div>
-    );
+  // The tab stop: the active cell, or the first rendered row's when the active row isn't in
+  // the DOM (before the virtualizer has measured).
+  let tabRow = active.row;
+  if (tabRow >= 0 && !items.some((item) => item.index === tabRow))
+    tabRow = items[0]?.index ?? -1;
 
-  const columnCount =
-    table.getStartVisibleLeafColumns().length +
-    table.getCenterVisibleLeafColumns().length +
-    table.getEndVisibleLeafColumns().length;
+  // A far jump renders the target row first: focus it once it's there.
+  const pendingFocus = useRef(0);
+  useEffect(() => {
+    if (pendingFocus.current <= 0) return;
+    pendingFocus.current -= 1;
+    const cell = scrollRef.current?.querySelector<HTMLElement>(
+      `[data-row="${active.row}"][data-col="${active.col}"]`,
+    );
+    if (!cell) return;
+    pendingFocus.current = 0;
+    if (document.activeElement !== cell) cell.focus();
+  });
+
+  // Content from renderCell (links, buttons) mustn't add tab stops: the grid has one.
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    for (const el of bodyRef.current?.querySelectorAll<HTMLElement>(
+      `[role="gridcell"] :is(${WIDGET_SELECTOR})`,
+    ) ?? []) {
+      if (el.tabIndex !== -1 && !el.closest("[data-cell-editor]")) el.tabIndex = -1;
+    }
+  });
 
   const focusCell = (row: number, col: number) => {
-    const next = {
-      row: Math.max(0, Math.min(rows.length - 1, row)),
-      col: Math.max(1, Math.min(columnCount, col)),
-    };
-    setActive(next);
-    virtualizer.scrollToIndex(next.row, { align: "auto" });
-    requestAnimationFrame(() =>
-      scrollRef.current
-        ?.querySelector<HTMLElement>(
-          `[data-row="${next.row}"][data-col="${next.col}"]`,
-        )
-        ?.focus(),
+    const next = { row: clampRow(row), col: clampCol(col) };
+    nav?.set(next);
+    pendingFocus.current = FOCUS_ATTEMPTS;
+    if (next.row >= 0) virtualizer.scrollToIndex(next.row, { align: "auto" });
+    // Already rendered: focus now (the effect only runs when something re-renders).
+    const cell = scrollRef.current?.querySelector<HTMLElement>(
+      `[data-row="${next.row}"][data-col="${next.col}"]`,
     );
+    if (cell) {
+      pendingFocus.current = 0;
+      cell.focus();
+    }
   };
 
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+  /** Field of the n-th visible column (1-based). */
+  const cellField = (col: number) => columns[col - 1]?.id;
+
+  const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.defaultPrevented) return;
     const target = e.target as HTMLElement;
-    if (target.getAttribute("role") !== "gridcell") return;
-    const { row, col } = active;
+    // React events bubble through portals: keys in a cell's menu aren't keys on the grid.
+    if (!e.currentTarget.contains(target)) return;
+    const cell = target.closest<HTMLElement>("[data-row][data-col]");
+    if (!cell || !e.currentTarget.contains(cell)) return;
+    const row = Number(cell.dataset.row);
+    const col = Number(cell.dataset.col);
+
+    if (target !== cell) {
+      // In a widget inside the cell: Escape goes back to the cell, the rest is the widget's.
+      if (e.key === "Escape") {
+        e.preventDefault();
+        focusCell(row, col);
+      }
+      return;
+    }
+
     const page = Math.max(
       1,
-      Math.floor((scrollRef.current?.clientHeight ?? 400) / rowHeight) - 1,
+      Math.floor((scrollRef.current?.clientHeight ?? 400) / rowHeight) - 2,
     );
+    const lastRow = rows.length - 1;
+    const corner = e.ctrlKey || e.metaKey;
+
+    // Header cells: sort, the column menu, select all.
+    if (row < 0) {
+      const column = columns[col - 1];
+      const menuButton = cell.querySelector<HTMLElement>("[aria-haspopup]");
+      if ((e.key === "ArrowDown" && e.altKey) || e.key === "F2" || e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
+        if (!menuButton) return;
+        e.preventDefault();
+        menuButton.focus();
+        menuButton.click();
+        return;
+      }
+      if (e.key === "Enter" || e.key === " ") {
+        const checkbox = cell.querySelector<HTMLInputElement>('input[type="checkbox"]');
+        if (checkbox) {
+          e.preventDefault();
+          checkbox.click();
+        } else if (column?.getCanSort()) {
+          e.preventDefault();
+          column.toggleSorting(undefined, e.shiftKey);
+        }
+        return;
+      }
+    }
+
+    const current = row >= 0 ? rows[row] : undefined;
+    // Columns run right to left in an RTL layout: so do the arrows.
+    const rtl =
+      (e.key === "ArrowRight" || e.key === "ArrowLeft") &&
+      getComputedStyle(cell).direction === "rtl";
+    // Group rows open and close with the arrows, from the cell with their toggle.
+    if (
+      current?.getIsGrouped() &&
+      (e.key === "ArrowRight" || e.key === "ArrowLeft") &&
+      cell.querySelector("[data-group-toggle]")
+    ) {
+      // "Forward" in reading direction opens.
+      const open = (e.key === "ArrowRight") !== rtl;
+      if (open !== current.getIsExpanded()) {
+        e.preventDefault();
+        current.toggleExpanded(open);
+        return;
+      }
+    }
+
     const moves: Record<string, () => void> = {
       ArrowDown: () => focusCell(row + 1, col),
-      ArrowUp: () => focusCell(row - 1, col),
-      ArrowRight: () => focusCell(row, col + 1),
-      ArrowLeft: () => focusCell(row, col - 1),
-      PageDown: () => focusCell(row + page, col),
-      PageUp: () => focusCell(row - page, col),
-      Home: () =>
-        e.ctrlKey || e.metaKey ? focusCell(0, 1) : focusCell(row, 1),
+      ArrowUp: () => {
+        if (row >= 0) focusCell(row - 1, col);
+      },
+      ArrowRight: () => focusCell(row, col + (rtl ? -1 : 1)),
+      ArrowLeft: () => focusCell(row, col + (rtl ? 1 : -1)),
+      PageDown: () => focusCell(Math.min(lastRow, Math.max(0, row + page)), col),
+      PageUp: () => focusCell(row <= 0 ? -1 : Math.max(0, row - page), col),
+      Home: () => (corner ? focusCell(row < 0 ? -1 : 0, 1) : focusCell(row, 1)),
       End: () =>
-        e.ctrlKey || e.metaKey
-          ? focusCell(rows.length - 1, columnCount)
+        corner
+          ? focusCell(row < 0 ? -1 : lastRow, columnCount)
           : focusCell(row, columnCount),
     };
     const move = moves[e.key];
@@ -110,12 +244,12 @@ export function GridBody({
       move();
       return;
     }
-    const current = rows[row];
+
     if (!current) return;
     if (e.key === "Enter" || e.key === "F2") {
       if (current.getIsGrouped()) {
         e.preventDefault();
-        current.toggleExpanded();
+        if (e.key === "Enter") current.toggleExpanded();
         return;
       }
       const field = cellField(col);
@@ -127,7 +261,17 @@ export function GridBody({
       if (def && editable) {
         e.preventDefault();
         editing.start(current.id, def.field);
-      } else if (props.onRowClick) {
+        return;
+      }
+      // A checkbox, detail toggle or menu button: that's what Enter means here.
+      const widget = cell.querySelector<HTMLElement>(WIDGET_SELECTOR);
+      if (widget) {
+        e.preventDefault();
+        widget.focus();
+        if (e.key === "Enter") widget.click();
+        return;
+      }
+      if (e.key === "Enter" && props.onRowClick) {
         e.preventDefault();
         props.onRowClick(current.original);
       }
@@ -137,34 +281,32 @@ export function GridBody({
     }
   };
 
-  /** Field of the n-th visible column (1-based). */
-  const cellField = (col: number) =>
-    [
-      ...table.getStartVisibleLeafColumns(),
-      ...table.getCenterVisibleLeafColumns(),
-      ...table.getEndVisibleLeafColumns(),
-    ][col - 1]?.id;
-
-  // Clicking a cell makes it the keyboard position.
-  const onFocus = (e: FocusEvent<HTMLDivElement>) => {
-    const cell = (e.target as HTMLElement).closest<HTMLElement>(
-      "[data-row][data-col]",
-    );
-    if (!cell) return;
-    const next = {
-      row: Number(cell.dataset.row),
-      col: Number(cell.dataset.col),
+  // DataGrid listens on the whole grid (header included) and hands keys to this.
+  useLayoutEffect(() => {
+    if (!nav) return;
+    nav.body.current = { onKeyDown, focusCell };
+    return () => {
+      nav.body.current = null;
     };
-    if (next.row !== active.row || next.col !== active.col) setActive(next);
-  };
+  });
+
+  // Absolute row numbers: the header is row 1, and pages continue where the last one ended.
+  const { pageIndex, pageSize } = grid.grid.state.pagination;
+  const rowOffset = (infinite ? 0 : pageIndex * pageSize) + 2;
+
+  if (rows.length === 0)
+    return (
+      <div role="rowgroup" ref={bodyRef}>
+        <GridOverlay viewportWidth={viewportWidth} columnCount={columnCount} />
+      </div>
+    );
 
   return (
     <div
+      ref={bodyRef}
       role="rowgroup"
       className="relative"
       style={{ height: virtualizer.getTotalSize() }}
-      onKeyDown={onKeyDown}
-      onFocus={onFocus}
     >
       {items.map((item) => {
         const row = rows[item.index]!;
@@ -173,7 +315,8 @@ export function GridBody({
             key={row.id}
             row={row}
             rowIndex={item.index}
-            activeCol={active.row === item.index ? active.col : null}
+            ariaRowIndex={rowOffset + item.index}
+            activeCol={tabRow === item.index ? active.col : null}
             viewportWidth={viewportWidth}
             measureRef={virtualizer.measureElement}
             style={{ transform: `translateY(${item.start}px)` }}
@@ -182,4 +325,14 @@ export function GridBody({
       })}
     </div>
   );
+}
+
+/** For the header row: which column holds the tab stop, if the header does. */
+export function useHeaderTabStop(columnCount: number): number | null {
+  const { table } = useGrid();
+  const nav = useGridNav();
+  const stored = useActiveCell(nav);
+  const noRows = table.getRowModel().rows.length === 0;
+  if (stored.row >= 0 && !noRows) return null;
+  return Math.max(1, Math.min(columnCount, stored.col));
 }

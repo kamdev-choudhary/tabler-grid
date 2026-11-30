@@ -26,9 +26,14 @@ export type ExportTable = {
   rows: ExportCell[][];
 };
 
+/**
+ * The table to export. `signal` cancels fetching every matching row (scope "all" on a server
+ * grid); the promise then rejects with the signal's reason.
+ */
 export async function collectExport(
   grid: GridContextValue,
   scope: ExportScope,
+  signal?: AbortSignal,
 ): Promise<ExportTable> {
   const { table } = grid;
   const leafColumns = [
@@ -43,7 +48,7 @@ export async function collectExport(
 
   let rows: readonly AnyRow[];
   if (scope === "selected") rows = grid.selection.rows;
-  else if (scope === "all" && grid.serverSide) rows = await fetchAll(grid);
+  else if (scope === "all" && grid.serverSide) rows = await fetchAll(grid, signal);
   else if (grid.serverSide) rows = grid.data.rows;
   else
     // Every filtered row in the current sort order (group rows left out).
@@ -77,20 +82,27 @@ function exportCell(column: GridColumn<AnyRow>, row: AnyRow): ExportCell {
   }
 }
 
-async function fetchAll(grid: GridContextValue): Promise<AnyRow[]> {
+/**
+ * Every matching row, page by page. Stops at an empty page, at the total when the source knows
+ * it, or at MAX_EXPORT_ROWS. A short page doesn't end it: an endpoint whose real perPage limit is
+ * below the one asked for answers every page short, and the next page still has rows.
+ */
+async function fetchAll(grid: GridContextValue, signal?: AbortSignal): Promise<AnyRow[]> {
   const source = grid.props.dataSource!;
-  const controller = new AbortController();
+  const abort = signal ?? new AbortController().signal;
   const rows: AnyRow[] = [];
   const pageSize = source.maxPageSize ?? GRID_MAX_PAGE_SIZE;
   for (let page = 0; rows.length < MAX_EXPORT_ROWS; page++) {
+    abort.throwIfAborted();
     const result = await source.fetchRows(
       { ...grid.data.request, page, pageSize },
-      controller.signal,
+      abort,
     );
+    abort.throwIfAborted();
     rows.push(...result.rows);
     if (
-      result.rows.length < pageSize ||
-      rows.length >= result.rowCount
+      result.rows.length === 0 ||
+      (!result.rowCountUnknown && rows.length >= result.rowCount)
     )
       break;
   }

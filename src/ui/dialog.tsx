@@ -32,10 +32,11 @@ function DialogContent({
 }) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/32 transition-opacity duration-200 ease-standard data-ending-style:opacity-0 data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-sm" />
+      <DialogPrimitive.Backdrop data-tablergrid="" className="fixed inset-0 z-50 bg-black/32 transition-opacity duration-200 ease-standard data-ending-style:opacity-0 data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-sm" />
 
       <DialogPrimitive.Popup
         data-slot="dialog"
+        data-tablergrid=""
         className={cn(
           "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100svh-2rem)] w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl border bg-card text-card-foreground shadow-pop ring-1 ring-foreground/5 dark:bg-popover",
           "transition-all duration-250 ease-emphasized data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
@@ -48,7 +49,7 @@ function DialogContent({
         {showCloseButton && (
           <DialogPrimitive.Close
             aria-label={closeLabel}
-            className="absolute top-4 right-4 grid size-9 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground active:bg-foreground/12"
+            className="absolute top-4 end-4 grid size-9 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground active:bg-foreground/12"
           >
             <IconX />
           </DialogPrimitive.Close>
@@ -82,6 +83,7 @@ function DialogPanel({
     <DialogPrimitive.Portal>
       <DialogPrimitive.Popup
         data-slot="dialog-panel"
+        data-tablergrid=""
         initialFocus={false}
         className={cn(
           "z-50 overflow-hidden rounded-xl border bg-popover shadow-pop",
@@ -98,7 +100,7 @@ function DialogPanel({
 
 function DialogHeader({ className, ...props }: ComponentProps<"div">) {
   return (
-    <div className={cn("space-y-1.5 p-6 pb-3 pr-14", className)} {...props} />
+    <div className={cn("space-y-1.5 p-6 pb-3 pe-14", className)} {...props} />
   );
 }
 
@@ -130,7 +132,7 @@ function DialogBody({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "scrollbar-slim min-h-0 flex-1 overflow-y-auto px-6 py-1",
+        "min-h-0 flex-1 overflow-y-auto px-6 py-1",
         className,
       )}
       {...props}

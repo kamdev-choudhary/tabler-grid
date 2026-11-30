@@ -1,17 +1,44 @@
 /**
  * The grid's state, owned by React (one object, see GridState). Starts from the column
- * defaults + `initialState` + the URL; writes changes back to the URL when `syncUrl` is on.
+ * defaults + `initialState`; the URL (`syncUrl`) is read after the first render (in a layout
+ * effect, before paint), so a server-rendered grid hydrates with the same state it rendered.
+ * Changes are written back to the URL when `syncUrl` is on.
  *
  * Keys the app passes in `state` are controlled: the grid shows the app's value and reports
  * changes through `onStateChange` (as it does for every change), and the app decides whether to
  * take them. Keys the app leaves out are kept here.
+ *
+ * When the set of column fields or the `stateKey` changes after mount (columns that arrive
+ * asynchronously, a grid reused for another list), the starting state is derived again from the
+ * new columns, `initialState` and the URL; whatever people changed since stays on top.
  */
 import { functionalUpdate, type Updater } from "@tanstack/react-table";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type DependencyList,
+  type EffectCallback,
+} from "react";
 import type { GridColumn } from "../types/column.ts";
 import type { GridState } from "../types/grid.ts";
 import { defaultGridState, diffGridState, mergeGridState } from "./grid-state.ts";
 import { readUrlState, writeUrlState } from "./url-state.ts";
+
+/**
+ * useLayoutEffect in the browser (runs before paint), useEffect on the server (where neither
+ * runs). Checked per call, never at module level, so the module imports anywhere.
+ */
+export function useIsomorphicLayoutEffect(
+  effect: EffectCallback,
+  deps?: DependencyList,
+): void {
+  // The branch is the same for the life of the process, so the hook order never changes.
+  // oxlint-disable-next-line react-hooks/rules-of-hooks
+  (typeof window === "undefined" ? useEffect : useLayoutEffect)(effect, deps);
+}
 
 /** Changing these shows the first page again (the old page may no longer exist). */
 const BACK_TO_FIRST_PAGE: ReadonlySet<keyof GridState> = new Set([
@@ -39,21 +66,52 @@ export type GridStateApi = {
 const same = (a: unknown, b: unknown) =>
   a === b || JSON.stringify(a) === JSON.stringify(b);
 
-/** `internal` with the app's controlled keys on top. */
+/**
+ * `internal` with the app's controlled keys on top. Apps usually pass `state` inline (new
+ * objects every render): a key equal by value to the previous result keeps the previous object,
+ * and when nothing changed the previous state object itself comes back, so memos and effects
+ * keyed on the state don't run on every render.
+ */
 function withControlled(
   internal: GridState,
   controlled: Partial<GridState> | undefined,
+  previous: GridState | null,
 ): GridState {
-  if (!controlled) return internal;
   let next = internal;
-  for (const key of Object.keys(controlled) as (keyof GridState)[]) {
-    const value = controlled[key];
-    if (value === undefined || value === internal[key]) continue;
-    if (next === internal) next = { ...internal };
-    (next as unknown as Record<string, unknown>)[key] = value;
-  }
+  if (controlled)
+    for (const key of Object.keys(controlled) as (keyof GridState)[]) {
+      const value = controlled[key];
+      if (value === undefined || value === internal[key]) continue;
+      const kept = previous && same(previous[key], value) ? previous[key] : value;
+      if (kept === internal[key]) continue;
+      if (next === internal) next = { ...internal };
+      (next as unknown as Record<string, unknown>)[key] = kept;
+    }
+  if (
+    previous &&
+    next !== previous &&
+    (Object.keys(next) as (keyof GridState)[]).every((key) => next[key] === previous[key])
+  )
+    return previous;
   return next;
 }
+
+/** What the state is derived from: re-derived when either changes. */
+type Baseline = {
+  /** The column fields, sorted (the set, not the order). */
+  fields: string;
+  /** The URL parameter read, if any. */
+  urlKey: string | undefined;
+  /** Whether the URL (or the columns) have been applied for these keys. */
+  ready: boolean;
+  /** Defaults from the columns + `initialState` (what Reset goes back to). */
+  start: GridState;
+  /** `start` + the URL: people's changes are measured from here. */
+  base: GridState;
+};
+
+const fieldsKey = <T,>(columns: readonly GridColumn<T>[]) =>
+  JSON.stringify(columns.map((c) => c.field).sort());
 
 export function useGridState<T>(options: {
   columns: readonly GridColumn<T>[];
@@ -69,49 +127,49 @@ export function useGridState<T>(options: {
 }): GridStateApi {
   const { stateKey, syncUrl } = options;
   const urlKey = syncUrl && stateKey ? stateKey : undefined;
+  const fields = fieldsKey(options.columns);
 
-  // Decided once, on mount: later changes to the columns don't reset what people did.
-  const [start] = useState(() =>
+  const makeStart = (columns: readonly GridColumn<T>[]) =>
     mergeGridState(
-      defaultGridState(options.columns, {
+      defaultGridState(columns, {
         pageSize: options.pageSizeOptions[0] ?? 25,
         checkboxSelection: options.checkboxSelection,
         detailPanel: options.detailPanel,
       }),
       options.initialState,
-      options.columns,
+      columns,
       options.pageSizeOptions,
-    ),
-  );
-  const [fromUrl] = useState(() =>
-    urlKey
-      ? mergeGridState(
-          start,
-          readUrlState(urlKey),
-          options.columns,
-          options.pageSizeOptions,
-        )
-      : start,
-  );
-  const [internal, setInternal] = useState(fromUrl);
-  const state = withControlled(internal, options.state);
+    );
+
+  // The first render (also on the server) uses only the columns and initialState; the URL is
+  // read in a layout effect below, so hydration sees the markup the server made.
+  const [baseline, setBaseline] = useState<Baseline>(() => {
+    const start = makeStart(options.columns);
+    return { fields, urlKey, ready: urlKey === undefined, start, base: start };
+  });
+  const { start } = baseline;
+  const [internal, setInternal] = useState(baseline.start);
+  const previousState = useRef<GridState | null>(null);
+  const state = withControlled(internal, options.state, previousState.current);
 
   // The state as of the latest change, so several changes in one event build on each other
   // even when the app hasn't passed controlled values back yet.
   const current = useRef(state);
   current.current = state;
+  const latest = useRef(options);
+  useIsomorphicLayoutEffect(() => {
+    previousState.current = state;
+    latest.current = options;
+  });
 
-  // Changes are reported after render, never while React is rendering (some changes, like
-  // clamping the page, happen during render).
-  const onStateChange = useRef(options.onStateChange);
-  onStateChange.current = options.onStateChange;
+  // Changes are reported after render, never while React is rendering.
   const pending = useRef<GridState | null>(null);
   const [notifyTick, setNotifyTick] = useState(0);
   useEffect(() => {
     const next = pending.current;
     if (!next) return;
     pending.current = null;
-    onStateChange.current?.(next);
+    latest.current.onStateChange?.(next);
   }, [notifyTick]);
 
   const commit = useCallback((next: GridState) => {
@@ -121,17 +179,28 @@ export function useGridState<T>(options: {
     setNotifyTick((n) => n + 1);
   }, []);
 
-  // A URL that differs from the start counts as a change, so controlling apps hear about it.
-  useEffect(() => {
-    if (fromUrl !== start) {
-      pending.current = fromUrl;
-      setNotifyTick((n) => n + 1);
-    }
-  }, [fromUrl, start]);
+  // Mount (URL), and later changes to the column set or the stateKey: derive the start again,
+  // keep what people changed since, and report the result like any other change.
+  useIsomorphicLayoutEffect(() => {
+    if (baseline.fields === fields && baseline.urlKey === urlKey && baseline.ready) return;
+    const { columns, pageSizeOptions } = latest.current;
+    const nextStart = baseline.fields === fields ? baseline.start : makeStart(columns);
+    const nextBase = urlKey
+      ? mergeGridState(nextStart, readUrlState(urlKey), columns, pageSizeOptions)
+      : nextStart;
+    const changed = diffGridState(baseline.base, current.current);
+    const next = mergeGridState(nextBase, changed, columns, pageSizeOptions);
+    setBaseline({ fields, urlKey, ready: true, start: nextStart, base: nextBase });
+    if (!same(next, current.current)) commit(next);
+    // makeStart reads the latest options; only these keys decide when to derive again.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [baseline, fields, urlKey, commit]);
 
   useEffect(() => {
-    if (urlKey) writeUrlState(urlKey, diffGridState(start, state));
-  }, [urlKey, start, state]);
+    // Not before the URL was read for this key (that would erase it).
+    if (urlKey && baseline.ready && baseline.urlKey === urlKey)
+      writeUrlState(urlKey, diffGridState(start, state));
+  }, [urlKey, baseline, start, state]);
 
   const set = useCallback(
     <K extends keyof GridState>(key: K, updater: Updater<GridState[K]>) => {

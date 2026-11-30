@@ -37,8 +37,15 @@ export const gridFilterModelSchema = z.object({
   items: z.array(gridFilterItemSchema).max(GRID_MAX_FILTERS).default([]),
 });
 
+/** A sortable field: "," and ":" would make the `field:dir,field:dir` sort parameter ambiguous. */
+const sortField = z
+  .string()
+  .min(1)
+  .max(64)
+  .regex(/^[^,:]+$/, "A sort field can't contain \",\" or \":\".");
+
 export const gridSortItemSchema: z.ZodType<GridSortItem> = z.object({
-  field: z.string().min(1).max(64),
+  field: sortField,
   desc: z.boolean(),
 });
 
@@ -62,12 +69,18 @@ export const gridRequestSchema = z
       .transform((value, ctx): GridSortItem[] => {
         if (!value) return [];
         const items = value.split(",").map((part) => {
-          const [field = "", dir = "asc"] = part.split(":");
-          return { field, desc: dir === "desc", dir };
+          const parts = part.split(":");
+          const [field = "", dir = "asc"] = parts;
+          return { field, desc: dir === "desc", dir, parts: parts.length };
         });
         if (
           items.length > GRID_MAX_SORTS ||
-          items.some((i) => !i.field || (i.dir !== "asc" && i.dir !== "desc"))
+          items.some(
+            (i) =>
+              i.parts > 2 ||
+              !sortField.safeParse(i.field).success ||
+              (i.dir !== "asc" && i.dir !== "desc"),
+          )
         ) {
           ctx.addIssue({
             code: "custom",

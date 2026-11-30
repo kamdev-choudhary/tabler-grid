@@ -1,7 +1,4 @@
-import {
-  IconChevronRight,
-  IconCircleAlert,
-} from "../../../icons/glyphs.ts";
+import { IconChevronRight, IconCircleAlert } from "../../../icons/glyphs.ts";
 import { cn } from "../../../cn.ts";
 import type { MouseEvent, ReactNode } from "react";
 import { useGrid } from "../../core/context.ts";
@@ -17,9 +14,14 @@ import {
   formatByType,
   formatCellValue,
 } from "../../core/format.ts";
+import { formatCount, gridLocale } from "../../core/locale.ts";
 import { CellEditor } from "../../editing/cell-editor.tsx";
 import { GridCheckbox } from "./grid-checkbox.tsx";
-import { ALIGN_CLASS, columnStyle, pinnedEdgeClass } from "../../utils/style.ts";
+import {
+  ALIGN_CLASS,
+  columnStyle,
+  pinnedEdgeClass,
+} from "../../utils/style.ts";
 
 const stop = (e: MouseEvent) => e.stopPropagation();
 
@@ -36,7 +38,9 @@ export function GridCell({
   /** The cell keyboard focus returns to (reachable with Tab). */
   active: boolean;
 }) {
-  const { editing, byField, text } = useGrid();
+  const grid = useGrid();
+  const { editing, byField, text } = grid;
+  const locale = gridLocale(grid);
   const { row, column } = cell;
   const def = byField.get(column.id);
 
@@ -62,6 +66,7 @@ export function GridCell({
       <div {...cellProps} className={cn(base, "justify-center px-0")}>
         {row.getCanSelect() && (
           <GridCheckbox
+            tabIndex={-1}
             aria-label={text.selectRow}
             checked={row.getIsSelected()}
             onClick={stop}
@@ -78,7 +83,10 @@ export function GridCell({
         {!row.getIsGrouped() && row.getCanExpand() && (
           <button
             type="button"
-            aria-label={row.getIsExpanded() ? text.hideDetails : text.showDetails}
+            tabIndex={-1}
+            aria-label={
+              row.getIsExpanded() ? text.hideDetails : text.showDetails
+            }
             aria-expanded={row.getIsExpanded()}
             onClick={(e) => {
               e.stopPropagation();
@@ -90,7 +98,8 @@ export function GridCell({
               size={16}
               className={cn(
                 "transition-transform",
-                row.getIsExpanded() && "rotate-90",
+                // Points the reading direction when closed, down when open.
+                row.getIsExpanded() ? "rotate-90" : "rtl:-scale-x-100",
               )}
             />
           </button>
@@ -102,7 +111,8 @@ export function GridCell({
   const align = ALIGN_CLASS[columnAlign(def)];
 
   // Group header cell: toggle, value and how many rows it holds.
-  if (cell.getIsGrouped())
+  if (cell.getIsGrouped()) {
+    const count = row.subRows.length;
     return (
       <div
         {...cellProps}
@@ -110,6 +120,8 @@ export function GridCell({
       >
         <button
           type="button"
+          tabIndex={-1}
+          data-group-toggle=""
           onClick={(e) => {
             e.stopPropagation();
             row.toggleExpanded();
@@ -122,19 +134,28 @@ export function GridCell({
             size={16}
             className={cn(
               "shrink-0 transition-transform",
-              row.getIsExpanded() && "rotate-90",
+              row.getIsExpanded() ? "rotate-90" : "rtl:-scale-x-100",
             )}
             aria-hidden="true"
           />
           <span className="truncate">
-            {formatByType(def, cell.getValue(), text) || text.emptyGroup}
+            {formatByType(def, cell.getValue(), text, locale) ||
+              text.emptyGroup}
           </span>
-          <span className="shrink-0 text-xs font-normal text-muted-foreground tabular-nums">
-            ({row.subRows.length})
+          <span
+            aria-hidden="true"
+            className="shrink-0 text-xs font-normal text-muted-foreground tabular-nums"
+          >
+            ({formatCount(count, locale)})
+          </span>
+          <span className="sr-only">
+            {", "}
+            {text.groupRowCount(count, formatCount(count, locale))}
           </span>
         </button>
       </div>
     );
+  }
   if (cell.getIsAggregated())
     return (
       <div
@@ -142,7 +163,7 @@ export function GridCell({
         className={cn(base, align, "font-medium text-foreground tabular-nums")}
       >
         <span className="truncate">
-          {formatAggregate(def, cell.getValue(), text)}
+          {formatAggregate(def, cell.getValue(), text, locale)}
         </span>
       </div>
     );
@@ -171,7 +192,13 @@ export function GridCell({
       </div>
     );
 
-  const formatted = formatCellValue(def, value ?? null, row.original, text);
+  const formatted = formatCellValue(
+    def,
+    value ?? null,
+    row.original,
+    text,
+    locale,
+  );
   return (
     <div
       {...cellProps}

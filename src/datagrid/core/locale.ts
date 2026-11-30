@@ -41,3 +41,12 @@ export function formatDate(value: string | number | Date, locale?: string): stri
   const date = value instanceof Date ? value : new Date(value);
   return Number.isNaN(date.getTime()) ? String(value) : dateFormat(locale).format(date);
 }
+
+/**
+ * The grid's `locale` (a BCP 47 tag such as "de-DE"), or undefined for the viewer's. Read loosely
+ * so it works with the grid context whether it carries `locale` itself or only in its props.
+ */
+export function gridLocale(grid: object): string | undefined {
+  const g = grid as { locale?: string; props?: { locale?: string } };
+  return g.locale ?? g.props?.locale ?? undefined;
+}

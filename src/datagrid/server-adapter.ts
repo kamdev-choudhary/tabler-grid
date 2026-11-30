@@ -18,6 +18,9 @@ export type ListParams = Record<string, string | number>;
 
 export type ListResponse<T> = { data: T[]; meta?: { total?: number } };
 
+/** The parameters toListParams sets itself; a filter can't take one of these names. */
+const RESERVED = new Set(["page", "perPage", "q", "sort", "dir", "filters"]);
+
 export function toListParams(
   request: GridRequest,
   options?: {
@@ -49,18 +52,24 @@ export function toListParams(
   }
 
   const dropped: string[] = [];
-  if (request.filters.logic === "or" && request.filters.items.length > 1) dropped.push("OR logic");
-  for (const item of request.filters.items) {
+  // Unfinished filters (no value yet) are ignored, as everywhere else.
+  const items = request.filters.items.filter(isFilterItemComplete);
+  if (request.filters.logic === "or" && items.length > 1) dropped.push("OR logic");
+  for (const item of items) {
+    const name = options?.filterMap?.[item.field] ?? item.field;
+    if (RESERVED.has(name)) {
+      dropped.push(`${item.field} (its parameter "${name}" is reserved; map it with filterMap)`);
+      continue;
+    }
     const value = Array.isArray(item.value) && item.value.length === 1 ? item.value[0] : item.value;
     const single =
       (SINGLE_VALUE.has(item.operator) || item.operator === "isAnyOf") &&
       (typeof value === "string" || typeof value === "number" || typeof value === "boolean");
     if (!single) {
-      if (item.value !== undefined) dropped.push(`${item.field} ${item.operator}`);
+      dropped.push(`${item.field} ${item.operator}`);
       continue;
     }
-    params[options?.filterMap?.[item.field] ?? item.field] =
-      typeof value === "boolean" ? String(value) : value;
+    params[name] = typeof value === "boolean" ? String(value) : value;
   }
   if (dropped.length)
     console.warn(`DataGrid: the endpoint can't apply ${dropped.join(", ")}; ignored.`);
@@ -68,10 +77,22 @@ export function toListParams(
   return params;
 }
 
-export function fromListResponse<T>(response: ListResponse<T>): GridPage<T> {
+/**
+ * A list response as a grid page. Without `meta.total` the number of matches isn't known:
+ * rowCount is then the rows known so far (the pages before this one, when `request` is given,
+ * plus this one) and `rowCountUnknown` is set, so nothing takes it for the total.
+ */
+export function fromListResponse<T>(
+  response: ListResponse<T>,
+  request?: Pick<GridRequest, "page" | "pageSize">,
+): GridPage<T> {
+  const total = response.meta?.total;
+  if (typeof total === "number") return { rows: response.data, rowCount: total, meta: response.meta };
+  const before = request ? request.page * request.pageSize : 0;
   return {
     rows: response.data,
-    rowCount: response.meta?.total ?? response.data.length,
+    rowCount: before + response.data.length,
+    rowCountUnknown: true,
     meta: response.meta,
   };
 }
@@ -111,6 +132,7 @@ export function listSource<T>(options: {
           }),
           signal,
         ),
+        request,
       ),
   };
 }

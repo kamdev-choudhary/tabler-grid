@@ -299,19 +299,23 @@ function filterCondition(
     }
 
     case "select": {
-      // Compared as text, as the client compares String(value).
+      // Compared as text, as the client compares String(value). A number column's cell is never
+      // "02" or " 2" on the client, but MySQL and SQLite would compare such a value as 2: those
+      // values can't match, so they are left out before the database sees them.
       const text = asText(column) as AnyColumn;
-      const list = Array.isArray(item.value) ? item.value.map(String) : [];
+      const numeric = (column as { dataType?: unknown }).dataType === "number";
+      const canMatch = (v: string) => !isBlankValue(v) && (!numeric || String(Number(v)) === v);
+      const target = String(item.value);
+      const list = (Array.isArray(item.value) ? item.value.map(String) : []).filter(canMatch);
       switch (operator) {
         case "is":
-          // A blank cell never "is" anything, not even a blank value.
-          return isBlankValue(item.value) ? FALSE : sql`${text} = ${String(item.value)}`;
+          return canMatch(target) ? sql`${text} = ${target}` : FALSE;
         case "isNot":
-          return orEmpty(sql`${text} <> ${String(item.value)}`);
+          return canMatch(target) ? orEmpty(sql`${text} <> ${target}`) : TRUE;
         case "isAnyOf":
-          return and(not(blank(column, type)), inArray(text, list));
+          return list.length ? and(not(blank(column, type)), inArray(text, list)) : FALSE;
         case "isNoneOf":
-          return orEmpty(notInArray(text, list));
+          return list.length ? orEmpty(notInArray(text, list)) : TRUE;
       }
       return undefined;
     }

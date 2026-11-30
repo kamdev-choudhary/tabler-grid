@@ -33,6 +33,7 @@ function PopoverContent({
       >
         <PopoverPrimitive.Popup
           data-slot="popover-content"
+          data-tablergrid=""
           className={cn(
             "z-50 max-h-(--available-height) origin-(--transform-origin) rounded-lg border bg-popover p-2 text-popover-foreground shadow-pop duration-100 outline-none data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
             className,
@@ -44,4 +45,9 @@ function PopoverContent({
   )
 }
 
-export { Popover, PopoverTrigger, PopoverContent }
+/** The popup's accessible name (Base UI wires it to the popup with aria-labelledby). */
+function PopoverTitle({ ...props }: PopoverPrimitive.Title.Props) {
+  return <PopoverPrimitive.Title data-slot="popover-title" {...props} />
+}
+
+export { Popover, PopoverTrigger, PopoverContent, PopoverTitle }

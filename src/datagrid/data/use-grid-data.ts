@@ -85,18 +85,23 @@ export function useGridData<T>(options: {
     state.search,
   ]);
   const [next, setNext] = useState({ listKey, page: 0 });
+  // Adjusted during render: a list that comes back (search "zzz", then cleared) starts over at
+  // page 0 instead of asking for the page the old list had reached.
+  if (next.listKey !== listKey) setNext({ listKey, page: 0 });
   const nextPage = next.listKey === listKey ? next.page : 0;
 
-  const request = useMemo<GridRequest>(
-    () => ({
-      page: mode === "controlled" && infinite ? nextPage : state.pagination.pageIndex,
-      pageSize: state.pagination.pageSize,
-      sort: state.sorting.map((s) => ({ field: s.id, desc: s.desc })),
-      filters: state.filters,
-      search: state.search,
-    }),
-    [mode, infinite, nextPage, state.pagination, state.sorting, state.filters, state.search],
-  );
+  // Kept by value: controlled state is usually passed inline (new objects every render), and a
+  // new request object would tell the app about the "same" request again on every render.
+  const fresh: GridRequest = {
+    page: mode === "controlled" && infinite ? nextPage : state.pagination.pageIndex,
+    pageSize: state.pagination.pageSize,
+    sort: state.sorting.map((s) => ({ field: s.id, desc: s.desc })),
+    filters: state.filters,
+    search: state.search,
+  };
+  const requestKey = JSON.stringify(fresh);
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- `fresh` is described by requestKey
+  const request = useMemo(() => fresh, [requestKey]);
 
   // --- client -------------------------------------------------------------------------------
   const filtered = useMemo(
@@ -119,6 +124,7 @@ export function useGridData<T>(options: {
   useEffect(() => {
     callbacks.current = options;
   });
+  // Only when the request's value changes (see `request`).
   useEffect(() => {
     if (mode !== "client") callbacks.current.onRequestChange?.(request);
   }, [mode, request]);

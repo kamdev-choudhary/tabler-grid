@@ -1,13 +1,20 @@
 import { cn } from "../../../cn.ts";
-import type { CSSProperties, Ref } from "react";
+import { useEffect, useRef, type CSSProperties, type Ref } from "react";
 import { useGrid } from "../../core/context.ts";
 import type { GridRow as GridRowType } from "../../core/features.ts";
 import { GridCell } from "./grid-cell.tsx";
+
+/**
+ * How long a click on an editable cell waits for a second click: a double-click opens the
+ * editor, and mustn't also open the row.
+ */
+export const ROW_CLICK_DELAY = 250;
 
 /** One row (group header or data row) and, when expanded, its detail panel. */
 export function GridRow({
   row,
   rowIndex,
+  ariaRowIndex,
   activeCol,
   viewportWidth,
   style,
@@ -15,6 +22,8 @@ export function GridRow({
 }: {
   row: GridRowType;
   rowIndex: number;
+  /** Position among all rows (header = 1), across pages. */
+  ariaRowIndex: number;
   /** Column of the keyboard-active cell when it's in this row. */
   activeCol: number | null;
   viewportWidth: number;
@@ -34,6 +43,10 @@ export function GridRow({
       ? props.renderDetailPanel(row.original)
       : null;
 
+  const clickTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(clickTimer.current), []);
+  const rowClickable = Boolean(props.onRowClick) && !grouped;
+
   return (
     <div
       ref={measureRef}
@@ -45,26 +58,38 @@ export function GridRow({
       {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events */}
       <div
         role="row"
-        aria-rowindex={rowIndex + 2}
+        aria-rowindex={ariaRowIndex}
         aria-selected={row.getCanSelect() ? selected : undefined}
         aria-expanded={row.getCanExpand() ? row.getIsExpanded() : undefined}
         data-selected={selected}
         onClick={
-          props.onRowClick && !grouped
+          rowClickable
             ? (e) => {
                 // React events bubble through portals: a click in a cell's menu or dialog
                 // (rendered elsewhere in the page) isn't a click on the row.
                 if (!e.currentTarget.contains(e.target as Node)) return;
-                props.onRowClick?.(row.original);
+                // The second click of a double-click is the same intent as the first.
+                if (e.detail > 1) return;
+                const open = () => props.onRowClick?.(row.original);
+                // On an editable cell a double-click edits: wait to see if one is coming.
+                if ((e.target as HTMLElement).closest('[data-editable="true"]')) {
+                  clearTimeout(clickTimer.current);
+                  clickTimer.current = setTimeout(open, ROW_CLICK_DELAY);
+                  return;
+                }
+                open();
               }
             : undefined
+        }
+        onDoubleClick={
+          rowClickable ? () => clearTimeout(clickTimer.current) : undefined
         }
         className={cn(
           "group/row flex border-b text-sm transition-colors duration-150 ease-standard hover:bg-(--grid-row-hover)",
           selected &&
             "bg-(--grid-row-selected) hover:bg-(--grid-row-selected-hover)",
           grouped && "bg-muted/40",
-          props.onRowClick && !grouped && "cursor-pointer",
+          rowClickable && "cursor-pointer",
           !grouped && props.getRowClassName?.(row.original),
         )}
         style={{ height: rowHeight }}

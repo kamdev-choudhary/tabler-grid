@@ -238,9 +238,6 @@ describe("gridQuery", () => {
     const rows2 = await db.select({ id: shipments.id }).from(shipments).where(q2.where);
     expect(rows2.map((r) => r.id).sort()).toEqual(ROWS.filter((r) => r.priority === "high").map((r) => r.id).sort());
     // Select columns aren't searched by default.
-    expect(gridQuery(request({ search: "x" }), { columns: { status: columns.status! } }).where).toEqual(
-      expect.anything(),
-    );
     const none = gridQuery(request({ search: "delayed" }), { columns: { status: columns.status! } });
     expect(await db.select({ id: shipments.id }).from(shipments).where(none.where)).toEqual([]);
   });

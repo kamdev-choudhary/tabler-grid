@@ -2,16 +2,18 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY_FILTER_MODEL,
   GRID_FILTER_OPERATORS,
+  isBlankValue,
   isFilterItemComplete,
   matchesFilterItem,
   matchesFilterModel,
   parseFilterModel,
   toDayKey,
+  toFilterNumber,
   type GridFilterItem,
   type GridRequest,
 } from "../src/contract.ts";
 import { encodeGridRequest } from "../src/index.ts";
-import { gridFilterModelSchema, gridRequestSchema } from "../src/zod.ts";
+import { gridFilterModelSchema, gridRequestSchema, gridSortItemSchema } from "../src/zod.ts";
 
 const item = (operator: GridFilterItem["operator"], value?: GridFilterItem["value"]): GridFilterItem =>
   value === undefined ? { field: "f", operator } : { field: "f", operator, value };
@@ -175,6 +177,10 @@ describe("encodeGridRequest and gridRequestSchema", () => {
     [{ page: "-1" }],
     [{ sort: "a:sideways" }],
     [{ sort: "a,b,c,d,e,f" }],
+    [{ sort: "name:desc:junk" }],
+    [{ sort: "name:" }],
+    [{ sort: "a,,b" }],
+    [{ sort: "x".repeat(65) }],
     [{ filters: "{not json" }],
     [{ filters: JSON.stringify({ items: [{ field: "a", operator: "drop table" }] }) }],
     [{ search: "x".repeat(201) }],
@@ -213,6 +219,34 @@ describe("toDayKey", () => {
     expect(toDayKey(new Date(2026, 0, 5, 23, 0))).toBe("2026-01-05");
     expect(toDayKey("")).toBeNull();
     expect(toDayKey("not a date")).toBeNull();
+  });
+
+  it("refuses days that don't exist", () => {
+    expect(toDayKey("2026-13-45")).toBeNull();
+    expect(toDayKey("2026-02-30")).toBeNull();
+    expect(toDayKey("2026-02-29")).toBeNull();
+    expect(toDayKey("2026-00-10")).toBeNull();
+    expect(toDayKey("2028-02-29")).toBe("2028-02-29");
+    expect(toDayKey("0099-12-31")).toBe("0099-12-31");
+  });
+});
+
+describe("isBlankValue and toFilterNumber", () => {
+  it("treat whitespace as blank, the same on client and server", () => {
+    expect(isBlankValue("  ")).toBe(true);
+    expect(isBlankValue(0)).toBe(false);
+    expect(toFilterNumber("  ")).toBeNull();
+    expect(toFilterNumber(" 42 ")).toBe(42);
+    expect(toFilterNumber("abc")).toBeNull();
+    expect(matchesFilterItem(0, "number", item("eq", "  "))).toBe(false);
+  });
+});
+
+describe("gridSortItemSchema", () => {
+  it("refuses field names that would be ambiguous in the sort parameter", () => {
+    expect(gridSortItemSchema.safeParse({ field: "a,b", desc: false }).success).toBe(false);
+    expect(gridSortItemSchema.safeParse({ field: "a:b", desc: false }).success).toBe(false);
+    expect(gridSortItemSchema.safeParse({ field: "a", desc: false }).success).toBe(true);
   });
 });
 

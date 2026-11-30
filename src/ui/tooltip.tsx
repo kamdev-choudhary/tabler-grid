@@ -66,6 +66,7 @@ function Tooltip({
         >
           <TooltipPrimitive.Popup
             data-slot="tooltip"
+            data-tablergrid=""
             className={cn(
               "z-50 flex max-w-56 origin-(--transform-origin) items-center gap-1.5 rounded-lg bg-foreground px-2.5 py-1.5 text-xs leading-snug font-medium text-background shadow-pop duration-150 outline-none",
               // Comes out of the side it is anchored to, so it reads as

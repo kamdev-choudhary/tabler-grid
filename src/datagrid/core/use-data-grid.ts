@@ -19,7 +19,7 @@ import { DEFAULT_PAGE_SIZE_OPTIONS, ROW_HEIGHTS } from "../state/grid-state.ts";
 import { useGridState, type GridStateApi } from "../state/use-grid-state.ts";
 import { useSavedViews } from "../state/use-saved-views.ts";
 import type { GridColumn } from "../types/column.ts";
-import type { DataGridProps, GridSelection } from "../types/grid.ts";
+import type { DataGridProps, GridSelection, GridState } from "../types/grid.ts";
 import { buildColumnDefs } from "./columns.ts";
 import { mergeLocaleText, type GridLocaleText } from "./locale-text.ts";
 import { clampedPageIndex } from "../utils/pagination.ts";
@@ -61,6 +61,8 @@ export type GridContextValue = {
   views: ReturnType<typeof useSavedViews>;
   /** Every word the grid shows: the defaults with the app's `localeText` on top. */
   text: GridLocaleText;
+  /** Number and date formatting locale (BCP 47); undefined means the browser's. */
+  locale: string | undefined;
   selection: GridSelection<AnyRow>;
   /** "Select all N" is on offer (something is selected, and more rows match than are). */
   canSelectAll: boolean;
@@ -92,7 +94,7 @@ export function useDataGrid<T>(props: DataGridProps<T>): GridContextValue {
 
   const text = useMemo(() => mergeLocaleText(props.localeText), [props.localeText]);
 
-  const grid = useGridState({
+  const gridState = useGridState({
     columns,
     pageSizeOptions,
     checkboxSelection: flags.checkboxSelection,
@@ -103,14 +105,28 @@ export function useDataGrid<T>(props: DataGridProps<T>): GridContextValue {
     stateKey: props.stateKey,
     syncUrl: Boolean(props.syncUrl),
   });
-  const { state, set } = grid;
+  const { set } = gridState;
+  const rawState = gridState.state;
+
+  // The page shown can differ from the state's page when the list shrank under it (client rows
+  // filtered away, a server's rowCount after a delete). The correction is adjusted during
+  // render (below, once the row count is known) and reported through onStateChange from an
+  // effect; a controlled `pagination` the app doesn't update still shows a page that exists.
+  const [pageFix, setPageFix] = useState<{ from: number; to: number } | null>(null);
+  const shownPageIndex =
+    pageFix && pageFix.from === rawState.pagination.pageIndex
+      ? pageFix.to
+      : rawState.pagination.pageIndex;
+  const state = useStateWithPage(rawState, shownPageIndex);
+  const grid: GridStateApi =
+    state === rawState ? gridState : { ...gridState, state };
 
   // Narrowing from outside the grid (tabs, a page-level select) goes back to the first page.
   // Adjusted during render, so no request goes out for a page the new set doesn't have.
   const [pageKey, setPageKey] = useState(props.resetPageKey);
   if (!Object.is(pageKey, props.resetPageKey)) {
     setPageKey(props.resetPageKey);
-    if (state.pagination.pageIndex !== 0)
+    if (rawState.pagination.pageIndex !== 0)
       set("pagination", (p) => ({ ...p, pageIndex: 0 }));
   }
 
@@ -151,9 +167,26 @@ export function useDataGrid<T>(props: DataGridProps<T>): GridContextValue {
     [columns],
   );
 
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-  // Server grids: every matching row is selected, including pages never loaded.
-  const [allMatching, setAllMatching] = useState(false);
+  // One state, so a change to the ticks and to "everything matching" is one pure update.
+  // allMatching (server grids): every matching row is selected, including pages never loaded.
+  const [selectionState, setSelectionState] = useState({
+    rows: NO_SELECTION,
+    allMatching: false,
+  });
+  const { rows: rowSelection, allMatching } = selectionState;
+  const setRowSelection = useCallback(
+    (update: (old: RowSelectionState) => RowSelectionState) =>
+      setSelectionState((s) => {
+        const rows = update(s.rows);
+        return rows === s.rows ? s : { ...s, rows };
+      }),
+    [],
+  );
+  const setAllMatching = useCallback(
+    (value: boolean) =>
+      setSelectionState((s) => (s.allMatching === value ? s : { ...s, allMatching: value })),
+    [],
+  );
   // It describes the current question, so it can't outlive it (paging isn't a new question).
   const question = JSON.stringify([state.filters, state.search, props.resetPageKey ?? null]);
   const [askedWith, setAskedWith] = useState(question);
@@ -161,13 +194,14 @@ export function useDataGrid<T>(props: DataGridProps<T>): GridContextValue {
     setAskedWith(question);
     if (allMatching) setAllMatching(false);
   }
-  const onRowSelectionChange = (u: Updater<RowSelectionState>) => {
-    const next = functionalUpdate(u, rowSelection);
-    // Unticking a row means the selection is no longer "everything".
-    if (allMatching && Object.keys(rowSelection).some((id) => rowSelection[id] && !next[id]))
-      setAllMatching(false);
-    setRowSelection(next);
-  };
+  // Applied to the latest selection (several changes in one event all count).
+  const onRowSelectionChange = (u: Updater<RowSelectionState>) =>
+    setSelectionState((s) => {
+      const rows = functionalUpdate(u, s.rows);
+      // Unticking a row means the selection is no longer "everything".
+      const unticked = Object.keys(s.rows).some((id) => s.rows[id] && !rows[id]);
+      return { rows, allMatching: s.allMatching && !unticked };
+    });
   // Row callbacks must keep their identity: TanStack rebuilds rows (and resets expansion)
   // when getRowId changes, and apps usually pass inline arrows. Read the latest props instead.
   const latest = useRef(props);
@@ -232,33 +266,86 @@ export function useDataGrid<T>(props: DataGridProps<T>): GridContextValue {
     getRowCanExpand,
   });
 
-  // autoResetPageIndex is off so a refetch keeps your page; a list that shrank still can't leave you past its end.
-  if (!serverSide && !infinite && !props.loading) {
-    const { pageIndex, pageSize } = state.pagination;
-    const clamped = clampedPageIndex(pageIndex, pageSize, table.getPrePaginatedRowModel().rows.length);
-    if (clamped !== pageIndex) set("pagination", (p) => ({ ...p, pageIndex: clamped }));
+  // autoResetPageIndex is off so a refetch keeps your page; a list that shrank still can't leave
+  // you past its end. Client rows: once they're filtered (not while the app loads). Server
+  // rows: once the answer for this page is in, without an error.
+  const { pageIndex: rawPageIndex, pageSize } = rawState.pagination;
+  let rowsBeforePaging: number | null = null;
+  if (!infinite) {
+    if (!serverSide) {
+      if (!props.loading) rowsBeforePaging = table.getPrePaginatedRowModel().rows.length;
+    } else if (!data.isFetching && !data.error) rowsBeforePaging = data.rowCount;
   }
+  const clamped =
+    rowsBeforePaging === null
+      ? shownPageIndex
+      : clampedPageIndex(rawPageIndex, pageSize, rowsBeforePaging);
+  if (clamped === rawPageIndex) {
+    if (pageFix !== null && rowsBeforePaging !== null) setPageFix(null);
+  } else if (pageFix?.from !== rawPageIndex || pageFix.to !== clamped)
+    setPageFix({ from: rawPageIndex, to: clamped });
+  // Report each correction once; the app decides whether to take it (a controlled value it
+  // ignores is still shown corrected, without asking again on every render).
+  const reportedFix = useRef<string | null>(null);
+  useEffect(() => {
+    if (shownPageIndex === rawPageIndex) {
+      reportedFix.current = null;
+      return;
+    }
+    const key = `${rawPageIndex}>${shownPageIndex}`;
+    if (reportedFix.current === key) return;
+    reportedFix.current = key;
+    set("pagination", (p) => ({ ...p, pageIndex: shownPageIndex }));
+  }, [shownPageIndex, rawPageIndex, set]);
 
-  // Tell the app about selection changes.
-  const selectedIds = useMemo(
-    () => Object.keys(rowSelection).filter((id) => rowSelection[id]),
-    [rowSelection],
-  );
-  const rowIdOf = props.getRowId;
-  // getRowId is usually a new inline arrow each render; ids only change with the rows, and a new
-  // selection every render would re-fire the app's selection callback.
+  // Client grids: ids of rows the app no longer has at all are dropped (bulk actions must not
+  // act on rows that are gone). Rows hidden by filters or search still exist and stay selected.
+  // Server grids can't know which rows exist beyond the loaded page, so they keep every id.
+  const clientRows = serverSide ? undefined : props.rows;
   /* oxlint-disable react-hooks/exhaustive-deps, react/memo-dependencies */
-  const loadedSelected = useMemo(() => {
-    const byId = new Map(data.rows.map((row) => [rowIdOf(row as T), row]));
-    return selectedIds.flatMap((id) => (byId.has(id) ? [byId.get(id)] : []));
-  }, [data.rows, selectedIds]);
+  const existingIds = useMemo(
+    () =>
+      clientRows ? new Set(clientRows.map((row) => latest.current.getRowId(row))) : null,
+    [clientRows],
+  );
   /* oxlint-enable react-hooks/exhaustive-deps, react/memo-dependencies */
+  useEffect(() => {
+    if (!existingIds) return;
+    setRowSelection((old) => {
+      const gone = Object.keys(old).filter((id) => !existingIds.has(id));
+      if (gone.length === 0) return old;
+      const next = { ...old };
+      for (const id of gone) delete next[id];
+      return next;
+    });
+  }, [existingIds]);
+
+  // Tell the app about selection changes: only when the selection's content changes, never
+  // because the app passed a new `rows` array or inline columns (that would re-fire the app's
+  // callback, which often sets state, on every render).
+  const selectedIds = useStableArray(
+    Object.keys(rowSelection).filter(
+      (id) => rowSelection[id] && (!existingIds || existingIds.has(id)),
+    ),
+  );
+  const loadedSelected = useStableArray(
+    useMemo(() => {
+      if (selectedIds.length === 0) return NO_ROWS;
+      const byId = new Map(data.rows.map((row) => [latest.current.getRowId(row as T), row]));
+      return selectedIds.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
+    }, [data.rows, selectedIds]),
+  );
   // Each page that arrives while everything is selected arrives ticked.
   useEffect(() => {
     if (!allMatching) return;
     setRowSelection((old) => {
-      const next = { ...old };
-      for (const row of data.rows) next[latest.current.getRowId(row as T)] = true;
+      let next = old;
+      for (const row of data.rows) {
+        const id = latest.current.getRowId(row as T);
+        if (next[id]) continue;
+        if (next === old) next = { ...old };
+        next[id] = true;
+      }
       return next;
     });
   }, [allMatching, data.rows]);
@@ -268,10 +355,7 @@ export function useDataGrid<T>(props: DataGridProps<T>): GridContextValue {
     () => ({
       ids: selectedIds,
       rows: loadedSelected,
-      clear: () => {
-        setAllMatching(false);
-        setRowSelection({});
-      },
+      clear: () => setSelectionState({ rows: NO_SELECTION, allMatching: false }),
       allMatching,
       matchingCount,
     }),
@@ -295,6 +379,8 @@ export function useDataGrid<T>(props: DataGridProps<T>): GridContextValue {
   const editing = useCellEditing({
     onCellEdit: props.onCellEdit,
     rows: data.rows,
+    getRowId,
+    columns,
     saveFailed: text.saveFailed,
   });
   const views = useSavedViews(props.stateKey);
@@ -314,8 +400,38 @@ export function useDataGrid<T>(props: DataGridProps<T>): GridContextValue {
     editing,
     views,
     text,
+    locale: props.locale,
     selection,
     canSelectAll,
     selectAll,
   };
+}
+
+const NO_SELECTION: RowSelectionState = {};
+const NO_ROWS: AnyRow[] = [];
+
+/** The previous array while the elements are the same (by identity). */
+function useStableArray<V>(next: V[]): V[] {
+  const previous = useRef(next);
+  const stable =
+    previous.current === next ||
+    (previous.current.length === next.length &&
+      previous.current.every((v, i) => Object.is(v, next[i])))
+      ? previous.current
+      : next;
+  useEffect(() => {
+    previous.current = stable;
+  });
+  return stable;
+}
+
+/** `state` with another page index, kept by value so it doesn't change every render. */
+function useStateWithPage(state: GridState, pageIndex: number): GridState {
+  const fixed = useRef<{ from: GridState; pageIndex: number; value: GridState } | null>(null);
+  if (state.pagination.pageIndex === pageIndex) return state;
+  const cached = fixed.current;
+  if (cached && cached.from === state && cached.pageIndex === pageIndex) return cached.value;
+  const value = { ...state, pagination: { ...state.pagination, pageIndex } };
+  fixed.current = { from: state, pageIndex, value };
+  return value;
 }
