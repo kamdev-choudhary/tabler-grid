@@ -6,7 +6,7 @@ on:
   pull_request:
 
 jobs:
-  build:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,5 +17,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
+      - run: pnpm test
       - run: pnpm build
-      - run: pnpm --filter tablergrid-site build
+      - name: Package exports and types
+        run: pnpm check:package
+      - name: Bundle size
+        run: pnpm size
+      - name: Docs site
+        run: pnpm --filter tablergrid-site build

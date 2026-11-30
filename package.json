@@ -48,9 +48,13 @@
     "typecheck": "tsc --noEmit",
     "site:dev": "pnpm --filter tablergrid-site dev",
     "site:build": "pnpm build && pnpm --filter tablergrid-site build",
-    "prepublishOnly": "pnpm typecheck && pnpm build",
+    "prepublishOnly": "pnpm typecheck && pnpm test && pnpm build",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "check:package": "publint --strict && attw --pack . --profile esm-only --exclude-entrypoints styles.css tailwind.css theme.css",
+    "size": "size-limit",
+    "changeset": "changeset",
+    "release": "pnpm typecheck && pnpm test && pnpm build && pnpm check:package && changeset publish"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -71,6 +75,7 @@
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
     "@changesets/cli": "^3.1.0",
+    "@electric-sql/pglite": "^0.6.1",
     "@size-limit/esbuild": "^14.3.0",
     "@size-limit/file": "^14.3.0",
     "@tailwindcss/cli": "^4.3.5",
@@ -79,6 +84,7 @@
     "@testing-library/user-event": "^14.6.13",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "drizzle-orm": "^0.45.4",
     "jsdom": "^31.0.1",
     "publint": "^0.3.25",
     "react": "^19.3.1",
@@ -109,5 +115,63 @@
     "zod": {
       "optional": true
     }
-  }
+  },
+  "size-limit": [
+    {
+      "name": "DataGrid",
+      "path": "dist/index.js",
+      "import": "{ DataGrid }",
+      "limit": "28 kB",
+      "ignore": [
+        "react",
+        "react-dom",
+        "@tanstack/react-query",
+        "@tanstack/react-table",
+        "@tanstack/react-virtual",
+        "@base-ui/react",
+        "clsx",
+        "tailwind-merge",
+        "class-variance-authority",
+        "write-excel-file",
+        "zod"
+      ]
+    },
+    {
+      "name": "defineColumns",
+      "path": "dist/index.js",
+      "import": "{ defineColumns }",
+      "limit": "100 B"
+    },
+    {
+      "name": "encodeGridRequest",
+      "path": "dist/index.js",
+      "import": "{ encodeGridRequest }",
+      "limit": "700 B"
+    },
+    {
+      "name": "contract, without zod",
+      "path": "dist/contract.js",
+      "import": "{ matchesFilterModel, parseFilterModel }",
+      "limit": "1.5 kB",
+      "ignore": [
+        "zod"
+      ]
+    },
+    {
+      "name": "one icon",
+      "path": "dist/icons/index.js",
+      "import": "{ IconSearch }",
+      "limit": "500 B",
+      "ignore": [
+        "react",
+        "clsx",
+        "tailwind-merge"
+      ]
+    },
+    {
+      "name": "styles.css",
+      "path": "dist/styles.css",
+      "limit": "9 kB"
+    }
+  ]
 }

@@ -14,6 +14,9 @@ export default defineConfig({
   dts: true,
   sourcemap: true,
   clean: true,
+  // Keep constants as named imports: inlining them across modules leaves empty
+  // `import "./x.js"` statements behind.
+  inputOptions: { optimization: { inlineConst: false } },
   outputOptions: {
     // Every component module is a client boundary for React Server Components; plain
     // utilities (defineColumns, the zod contract) stay importable on the server.

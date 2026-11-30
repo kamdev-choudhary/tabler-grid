@@ -1,3 +1,5 @@
+export {};
+
 // jsdom has no layout: give elements a size so the virtualized body renders rows.
 if (typeof window !== "undefined") {
   const { cleanup } = await import("@testing-library/react");

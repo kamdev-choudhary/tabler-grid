@@ -3,7 +3,7 @@ import {
   IconChevronDown,
   IconChevronUp,
 } from "../icons/glyphs.ts";
-import * as React from "react";
+import type * as React from "react";
 import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { cn } from "../cn.ts";
 
