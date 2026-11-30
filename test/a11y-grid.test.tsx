@@ -2,7 +2,7 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { DataGrid, defineColumns, type DataGridProps } from "../src/index.ts";
+import { actionsColumn, DataGrid, defineColumns, type DataGridProps } from "../src/index.ts";
 import { IconSearch } from "../src/icons/index.ts";
 
 vi.mock("../src/datagrid/export/csv.ts", () => ({
@@ -78,6 +78,26 @@ describe("grid structure", () => {
     expect(alert).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(onRefresh).toHaveBeenCalled();
+  });
+
+  it("group rows say how many rows they hold, formatted", () => {
+    grid({ initialState: { grouping: ["city"] } });
+    expect(screen.getByRole("button", { name: /Hamburg.*15 rows/ })).toBeTruthy();
+  });
+
+  it("actionsColumn takes its own field, and repeated labels don't collide", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const col = actionsColumn<Row>({
+      field: "rowActions",
+      label: (r) => r.name,
+      items: () => [
+        { label: "Remove", onSelect() {} },
+        { label: "Remove", onSelect() {} },
+      ],
+    });
+    expect(col.field).toBe("rowActions");
+    expect(actionsColumn<Row>({ label: (r) => r.name, items: () => [] }).field).toBe("actions");
+    error.mockRestore();
   });
 
   it("labelled icons are images", () => {

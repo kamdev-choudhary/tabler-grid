@@ -1,6 +1,6 @@
 {
   "name": "tablergrid",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "description": "A virtualized React data grid built on TanStack Table v9, Base UI and Tailwind CSS: sorting, filtering, grouping, editing, pinning, export, saved views and server-side data.",
   "license": "MIT",
   "type": "module",
