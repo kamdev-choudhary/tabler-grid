@@ -14,6 +14,7 @@ export default new Map([
 ["src/content/docs/installation.mdx", () => import("astro:content-layer-deferred-module?astro%3Acontent-layer-deferred-module=&fileName=src%2Fcontent%2Fdocs%2Finstallation.mdx&astroContentModuleFlag=true")],
 ["src/content/docs/introduction.mdx", () => import("astro:content-layer-deferred-module?astro%3Acontent-layer-deferred-module=&fileName=src%2Fcontent%2Fdocs%2Fintroduction.mdx&astroContentModuleFlag=true")],
 ["src/content/docs/keyboard.mdx", () => import("astro:content-layer-deferred-module?astro%3Acontent-layer-deferred-module=&fileName=src%2Fcontent%2Fdocs%2Fkeyboard.mdx&astroContentModuleFlag=true")],
+["src/content/docs/lazy-loading.mdx", () => import("astro:content-layer-deferred-module?astro%3Acontent-layer-deferred-module=&fileName=src%2Fcontent%2Fdocs%2Flazy-loading.mdx&astroContentModuleFlag=true")],
 ["src/content/docs/nextjs-app-router.mdx", () => import("astro:content-layer-deferred-module?astro%3Acontent-layer-deferred-module=&fileName=src%2Fcontent%2Fdocs%2Fnextjs-app-router.mdx&astroContentModuleFlag=true")],
 ["src/content/docs/row-actions-and-icons.mdx", () => import("astro:content-layer-deferred-module?astro%3Acontent-layer-deferred-module=&fileName=src%2Fcontent%2Fdocs%2Frow-actions-and-icons.mdx&astroContentModuleFlag=true")],
 ["src/content/docs/saved-views-and-url.mdx", () => import("astro:content-layer-deferred-module?astro%3Acontent-layer-deferred-module=&fileName=src%2Fcontent%2Fdocs%2Fsaved-views-and-url.mdx&astroContentModuleFlag=true")],

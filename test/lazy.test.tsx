@@ -294,8 +294,9 @@ describe('paginationMode="lazy"', () => {
     expect(onSelectionChange.mock.lastCall![0]).toMatchObject({ allMatching: true, matchingCount: TOTAL });
     act(() => scrollToRow(50_000));
     await waitFor(() => expect(names()).toContain("Row 50000"));
-    const row = screen.getByRole("row", { name: /Row 50000\b/ });
-    expect(row.getAttribute("aria-selected")).toBe("true");
+    await waitFor(() =>
+      expect(screen.getByRole("row", { name: /Row 50000\b/ }).getAttribute("aria-selected")).toBe("true"),
+    );
   });
 
   it("Ctrl+End goes to the last row, loads its block and focuses it", async () => {

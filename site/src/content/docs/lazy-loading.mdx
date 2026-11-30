@@ -1,0 +1,84 @@
+---
+title: Lazy loading
+description: Scroll through a very long server list in one go. The grid loads blocks of rows around wherever people scroll or jump to.
+section: Guides
+order: 14
+---
+
+With `paginationMode="lazy"`, a server grid is one long list. The scrollbar covers every matching row from the start, so people can drag it to the middle of 100,000 rows, or press Ctrl+End to reach the last one. The grid loads the rows around where they land, in blocks, and shows placeholder rows until a block arrives.
+
+```tsx
+<DataGrid
+  dataSource={{ fetchRows }}
+  paginationMode="lazy"
+  columns={columns}
+  getRowId={(s) => s.id}
+/>
+```
+
+Your server needs nothing new. Each block is an ordinary request: `page` is the block number and `pageSize` is the block size. Anything that serves `pages` mode already serves `lazy` mode, including `listSource` and the Drizzle adapter.
+
+## Pages, infinite or lazy
+
+| Mode | Best for | How people move |
+| --- | --- | --- |
+| `"pages"` (default) | Most lists. People look at the top rows, sort and filter. | Page controls in the footer. |
+| `"infinite"` | Feeds people read from the top down. | Scrolling to the end loads the next page. Everything loaded stays. |
+| `"lazy"` | Very long lists people dip into anywhere, such as logs or a large catalogue. | The scrollbar covers every row. People drag or jump, and the rows load there. |
+
+Choose lazy when people need to reach any part of a long list quickly without paging. If they mostly look at the first few pages, pages mode is simpler and uses fewer requests.
+
+## What people see
+
+- Rows that aren't loaded yet show as placeholder rows of the same height, so nothing jumps when they arrive.
+- The footer shows the total, such as "100,000 rows". There are no page controls.
+- After a sort, filter or search change, the grid goes back to the top and loads the new list from its first block.
+- While people scroll quickly, the grid waits until the scrolling pauses (about 150 ms) before asking for rows, so blocks that only pass by aren't loaded.
+- If a block fails to load, its rows say "Couldn't load rows 501–600" with **Try again**, and the error banner appears above the grid. Try again loads only the blocks that failed. The grid never retries by itself.
+
+## Options
+
+Two `dataSource` fields tune lazy loading. The other fields (`key`, `staleTime`, `maxPageSize`) work as in [server-side data](/tablergrid/docs/server-data).
+
+| Field | Default | |
+| --- | --- | --- |
+| `blockSize` | `100` | Rows per request. At most `maxPageSize`. |
+| `maxBlocks` | `10` | How many blocks to keep in memory. The blocks viewed longest ago are dropped and load again if people scroll back. The grid always keeps at least what fills the view plus two blocks. |
+
+```tsx
+<DataGrid
+  dataSource={{ fetchRows, blockSize: 200, maxBlocks: 20 }}
+  paginationMode="lazy"
+  columns={columns}
+  getRowId={(s) => s.id}
+/>
+```
+
+How the grid loads:
+
+- It loads the blocks in view and one block ahead in the direction people scroll.
+- At most two requests run at once. The rest wait, with the blocks in view first.
+- A request for a block that scrolled out of view is cancelled (its `signal` aborts).
+- A block older than `staleTime` loads again when it comes back into view. Its rows stay on screen meanwhile.
+- Changing `key` loads the blocks in view again and keeps their rows on screen until the fresh ones arrive.
+
+## Totals that aren't exact
+
+When your endpoint stops counting (`rowCountCapped`) or doesn't count at all (`rowCountUnknown`), the total is only a lower bound. The footer shows "10,000+ rows", and the list grows by a block each time people reach its end with a full block. A block with fewer rows than `blockSize` marks the real end.
+
+If a later answer reports a different exact total (rows were added or removed on the server), the grid takes the new total.
+
+## Selection, keyboard and export
+
+- Selection is by row id and survives scrolling away and back. Placeholder rows can't be selected. `selection.rows` holds the selected rows that are loaded. With `selectAllMatching`, "Select all N" selects every matching row, as in pages mode.
+- The keyboard can move onto rows that aren't loaded. Focus waits on the placeholder and moves to the real cell when its block arrives. Ctrl+End goes to the last row and loads its block.
+- Screen readers hear the full row count, and each row's position in the whole list.
+- Edits work on loaded rows. A saved value stays on screen even if its block is dropped and loaded again.
+- Export offers **Loaded rows**, **All matching** and **Selected**.
+- Detail panels work on loaded rows.
+
+## Limits
+
+- Lazy loading needs a `dataSource`. With `rows` and `rowCount` (your own loading), `paginationMode="lazy"` works like `"infinite"`, and the grid warns about it in development.
+- Grouping and the totals row are off for server grids, as in the other modes.
+- Browsers limit how tall a scrolling area can be (roughly 15 to 30 million pixels). At 40 px per row, that's a few hundred thousand rows. For longer lists, narrow them with filters, or use pages mode.
