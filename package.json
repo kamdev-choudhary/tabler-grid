@@ -56,8 +56,7 @@
     "server-side"
   ],
   "scripts": {
-    "build": "tsdown && pnpm build:css",
-    "build:css": "tailwindcss -i src/styles/standalone.css -o dist/styles.raw.css && node scripts/scope-css.mjs dist/styles.raw.css dist/styles.css && rm dist/styles.raw.css",
+    "build": "node scripts/build.mjs",
     "dev": "tsdown --watch",
     "typecheck": "tsc --noEmit",
     "site:dev": "pnpm --filter tablergrid-site dev",

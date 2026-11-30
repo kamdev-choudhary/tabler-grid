@@ -129,7 +129,7 @@ export function GridBody({
   const bodyRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     for (const el of bodyRef.current?.querySelectorAll<HTMLElement>(
-      `[role="gridcell"] :is(${WIDGET_SELECTOR})`,
+      `[role="gridcell"][data-row] :is(${WIDGET_SELECTOR})`,
     ) ?? []) {
       if (el.tabIndex !== -1 && !el.closest("[data-cell-editor]")) el.tabIndex = -1;
     }

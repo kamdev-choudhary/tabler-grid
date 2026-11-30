@@ -23,9 +23,12 @@ const DRAG_TYPE = "application/x-kab-grid-column";
 export function HeaderCell({
   header,
   colIndex,
+  tabbable,
 }: {
   header: GridHeader;
   colIndex: number;
+  /** The grid's one tab stop is this header cell. */
+  tabbable: boolean;
 }) {
   const { table, flags, grid, infinite, serverSide, text } = useGrid();
   const { column } = header;
@@ -35,9 +38,18 @@ export function HeaderCell({
 
   const style = columnStyle(column);
   const base = cn(
-    "group/header relative flex h-full shrink-0 items-center bg-card text-xs font-medium text-muted-foreground select-none",
+    "group/header relative flex h-full shrink-0 items-center bg-card text-xs font-medium text-muted-foreground select-none outline-none",
+    "focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset",
     pinnedEdgeClass(column),
   );
+  // Keyboard: one cell of the grid like the body's (GridBody handles the keys).
+  const cellProps = {
+    role: "columnheader",
+    tabIndex: tabbable ? 0 : -1,
+    "aria-colindex": colIndex,
+    "data-row": -1,
+    "data-col": colIndex,
+  } as const;
 
   if (column.id === SELECT_COLUMN) {
     // Pages: select the page. Infinite or server: what's loaded.
@@ -50,12 +62,12 @@ export function HeaderCell({
       : table.getIsSomeRowsSelected();
     return (
       <div
-        role="columnheader"
-        aria-colindex={colIndex}
+        {...cellProps}
         className={cn(base, "justify-center")}
         style={style}
       >
         <GridCheckbox
+          tabIndex={-1}
           aria-label={
             pageScoped ? text.selectAllOnPage : text.selectAllLoaded
           }
@@ -73,8 +85,7 @@ export function HeaderCell({
   if (column.id === DETAIL_COLUMN || !def)
     return (
       <div
-        role="columnheader"
-        aria-colindex={colIndex}
+        {...cellProps}
         aria-label={column.id === DETAIL_COLUMN ? text.details : undefined}
         className={base}
         style={style}
@@ -121,15 +132,15 @@ export function HeaderCell({
 
   return (
     <div
-      role="columnheader"
-      tabIndex={-1}
-      aria-colindex={colIndex}
+      {...cellProps}
       aria-sort={
-        sorted === "asc"
-          ? "ascending"
-          : sorted === "desc"
-            ? "descending"
-            : "none"
+        !column.getCanSort()
+          ? undefined
+          : sorted === "asc"
+            ? "ascending"
+            : sorted === "desc"
+              ? "descending"
+              : "none"
       }
       title={def.description}
       className={cn(base, dropTarget && "bg-secondary text-secondary-foreground")}
@@ -153,6 +164,8 @@ export function HeaderCell({
     >
       <button
         type="button"
+        // The header cell is the tab stop; Enter there sorts.
+        tabIndex={-1}
         disabled={!column.getCanSort()}
         onClick={column.getToggleSortingHandler()}
         className={cn(
@@ -199,7 +212,10 @@ export function HeaderCell({
 
       {flags.columnMenu && (
         <span className="pe-1">
-          <ColumnMenu column={column} />
+          <ColumnMenu
+            column={column}
+            highlighted={Boolean(sorted) || filtered}
+          />
         </span>
       )}
 
@@ -213,7 +229,8 @@ export function HeaderCell({
           onDoubleClick={() => column.resetSize()}
           className={cn(
             "absolute inset-y-0 -end-1 z-10 w-2 cursor-col-resize touch-none",
-            "after:absolute after:inset-y-2.5 after:start-1/2 after:w-0.5 after:-translate-x-1/2 after:rounded-full after:bg-primary after:opacity-0 hover:after:opacity-100",
+            // Centred with margins, not a translate, so it stays centred right to left.
+            "after:absolute after:inset-y-2.5 after:inset-x-0 after:mx-auto after:w-0.5 after:rounded-full after:bg-primary after:opacity-0 hover:after:opacity-100",
             column.getIsResizing() && "after:opacity-100",
           )}
         />

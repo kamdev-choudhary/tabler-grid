@@ -116,7 +116,10 @@ export interface DataGridProps<TRow> {
   onPageLoad?: (page: GridPage<TRow>) => void;
   /** Show that rows are loading: skeleton rows at first, then a spinner while keeping the rows. */
   loading?: boolean;
-  /** Show an error state (with "Try again" when `onRefresh` is set). */
+  /**
+   * Show an error (with "Try again" when `onRefresh` is set): in place of the rows when there
+   * are none, and above the rows when some are on screen.
+   */
   error?: unknown;
 
   /** Default "pages". */
@@ -124,7 +127,14 @@ export interface DataGridProps<TRow> {
   /** Default [25, 50, 100]. */
   pageSizeOptions?: number[];
 
-  /** Adds a checkbox column. Shift-click selects a range. */
+  /**
+   * Adds a checkbox column. Shift-click selects a range.
+   *
+   * Selection is by row id (`getRowId`). It survives sorting, paging, filtering and search
+   * (rows hidden by a filter stay selected). With client `rows`, ids of rows no longer in
+   * `rows` at all (deleted) are dropped, so bulk actions never act on rows that are gone.
+   * Server grids keep every selected id, since rows of other pages can't be checked.
+   */
   checkboxSelection?: boolean;
   isRowSelectable?: (row: TRow) => boolean;
   onSelectionChange?: (selection: GridSelection<TRow>) => void;
@@ -157,12 +167,19 @@ export interface DataGridProps<TRow> {
 
   /**
    * Turns on saved views and names the URL parameter, e.g. "bookings". Use a different key for
-   * each grid in the app.
+   * each grid in the app. Saved views (and the URL state) are read after the first render, so
+   * server-rendered markup hydrates without a mismatch. Changing it after mount reads the
+   * views and the URL of the new key; views are always written under the current key.
    */
   stateKey?: string;
   /** Keep the grid state in the URL (shareable links, survives refresh). Needs `stateKey`. */
   syncUrl?: boolean;
-  /** Starting state (merged over the defaults from the columns). */
+  /**
+   * Starting state (merged over the defaults from the columns). Read on mount, and again when
+   * the set of column fields or `stateKey` changes (columns that arrive asynchronously): the
+   * start is derived again from the new columns, `initialState` and the URL, and anything
+   * people changed since stays on top. Other later changes to `initialState` are ignored.
+   */
   initialState?: Partial<GridState>;
   /**
    * Controlled state. Each key given here is the app's: the grid shows it and reports changes
@@ -175,6 +192,9 @@ export interface DataGridProps<TRow> {
    * Reported after render.
    */
   onStateChange?: (state: GridState) => void;
+
+  /** Number and date formatting locale (BCP 47, e.g. "de-DE"). Default: the browser's. */
+  locale?: string;
 
   /**
    * The grid's words in another language. Any key left out keeps its English default; see

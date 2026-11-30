@@ -68,14 +68,15 @@ describe("collectExport, scope all", () => {
 
   it("passes the signal on and stops when it aborts", async () => {
     const controller = new AbortController();
+    const signals: AbortSignal[] = [];
     const fetch = vi.fn(async (_params: ListParams, signal: AbortSignal): Promise<ListResponse<Row>> => {
-      expect(signal).toBe(controller.signal);
+      signals.push(signal);
       controller.abort();
-      return { data: ALL.slice(0, 10) };
+      return { data: ALL.slice(0, 10), meta: { total: ALL.length } };
     });
     await expect(
       collectExport(grid(listSource({ fetch, maxPageSize: 10 })), "all", controller.signal),
     ).rejects.toThrow();
-    expect(fetch).toHaveBeenCalledOnce();
+    expect(signals).toEqual([controller.signal]);
   });
 });

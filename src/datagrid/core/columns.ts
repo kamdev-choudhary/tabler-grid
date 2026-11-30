@@ -27,7 +27,11 @@ const collator = new Intl.Collator(undefined, {
   sensitivity: "base",
 });
 
-/** Ascending comparators; nulls are `undefined` (see accessorFn) so sortUndefined puts them last. */
+/**
+ * Ascending comparators. Empty values (null, undefined, "" and whitespace-only text, as the
+ * filters count them) are `undefined` (see accessorFn), so sortUndefined puts them last in
+ * both directions.
+ */
 const compareText: GridSortFn = (a, b, id) =>
   collator.compare(String(a.getValue(id)), String(b.getValue(id)));
 const compareNumber: GridSortFn = (a, b, id) =>
@@ -37,6 +41,11 @@ const compareDate: GridSortFn = (a, b, id) =>
   (toDate(b.getValue(id))?.getTime() ?? 0);
 const compareBoolean: GridSortFn = (a, b, id) =>
   Number(Boolean(a.getValue(id))) - Number(Boolean(b.getValue(id)));
+
+const isEmptyValue = (value: unknown) =>
+  value === null ||
+  value === undefined ||
+  (typeof value === "string" && value.trim() === "");
 
 const AGGREGATION_FNS = {
   sum: "sum",
@@ -102,7 +111,7 @@ export function buildColumnDefs<T>(
       header: headerName(column),
       accessorFn: (row: AnyRow) => {
         const value = getCellValue(column, row as T);
-        return value === null ? undefined : value;
+        return isEmptyValue(value) ? undefined : value;
       },
       size: column.width ?? DEFAULT_COLUMN_WIDTH,
       minSize: column.minWidth ?? MIN_COLUMN_WIDTH,

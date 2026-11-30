@@ -36,19 +36,21 @@ function toText(cell: ExportCell, text: BooleanText): string {
   return String(cell);
 }
 
-const FORMULA_START = /^[=+\-@\t\r]/;
+/** What a spreadsheet may run as a formula: = + - @ (also full-width), a tab or a line break. */
+const FORMULA_START = /^[=+\-@\uFF1D\uFF0B\uFF0D\uFF20\t\r\n]/;
 // "-12.5" written as text is still just a number to a spreadsheet, never a formula.
 const PLAIN_NUMBER = /^[+-]?\d+(\.\d+)?$/;
 
 /**
- * One CSV field: quoted when needed. Text starting with = + - @ (or a tab or carriage return) gets
- * a leading ' so spreadsheets show it rather than run it as a formula. Only text: a number such as
- * -500 must stay a number, or debits and refunds stop adding up in Excel. Headers count as text.
+ * One CSV field: quoted when needed. Text starting with = + - @ (or their full-width forms, or a
+ * tab or line break), also after leading spaces, gets a leading ' so spreadsheets show it rather
+ * than run it as a formula. Only text: a number such as -500 must stay a number, or debits and
+ * refunds stop adding up in Excel (text that is just a number, like "-500", stays as it is too).
+ * Headers count as text.
  */
 export function csvField(value: string, isText = true): string {
-  const safe =
-    isText && FORMULA_START.test(value) && !PLAIN_NUMBER.test(value)
-      ? `'${value}`
-      : value;
+  const risky =
+    FORMULA_START.test(value) || FORMULA_START.test(value.trimStart());
+  const safe = isText && risky && !PLAIN_NUMBER.test(value) ? `'${value}` : value;
   return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }

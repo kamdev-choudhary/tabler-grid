@@ -10,24 +10,54 @@ import type { IconComponent } from "../../../icons/create-icon.tsx";
 import type { ReactNode } from "react";
 import { cn } from "../../../cn.ts";
 import { useGrid } from "../../core/context.ts";
+import type { GridContextValue } from "../../core/use-data-grid.ts";
 import { DETAIL_COLUMN, SELECT_COLUMN } from "../../core/features.ts";
 import { columnAlign } from "../../core/format.ts";
 import { ALIGN_CLASS, columnStyle, pinnedEdgeClass } from "../../utils/style.ts";
 
+/** Which message the body shows instead of rows (also what DataGrid announces). */
+export type GridOverlayKind = "loading" | "error" | "noMatch" | "empty";
+
+export function overlayKind(grid: GridContextValue): GridOverlayKind {
+  const { data, grid: state, props } = grid;
+  if (data.isLoading) return "loading";
+  if (data.error) return "error";
+  const filtering =
+    state.state.filters.items.length > 0 ||
+    state.state.search !== "" ||
+    Boolean(props.externalFilter?.active);
+  return filtering ? "noMatch" : "empty";
+}
+
 /**
  * What the body shows instead of rows: first load, an error, no data, or no rows matching the
- * filters. Stays in the visible part of the grid even when it's scrolled sideways.
+ * filters. One row with one cell spanning every column, so it's part of the grid's structure;
+ * DataGrid's live region announces it. Stays in the visible part of the grid even when it's
+ * scrolled sideways.
  */
-export function GridOverlay({ viewportWidth }: { viewportWidth: number }) {
-  const { data, grid, props, text } = useGrid();
-  const filtering =
-    grid.state.filters.items.length > 0 ||
-    grid.state.search !== "" ||
-    Boolean(props.externalFilter?.active);
+export function GridOverlay({
+  viewportWidth,
+  columnCount,
+}: {
+  viewportWidth: number;
+  columnCount: number;
+}) {
+  const gridValue = useGrid();
+  const { data, grid, props, text } = gridValue;
+  const kind = overlayKind(gridValue);
+
+  if (kind === "loading")
+    return (
+      <div role="row" aria-rowindex={2}>
+        <div role="gridcell" aria-colindex={1} aria-colspan={columnCount}>
+          <span className="sr-only">{text.loading}</span>
+          <LoadingRows />
+        </div>
+      </div>
+    );
 
   let content: ReactNode = null;
-  if (data.isLoading) return <LoadingRows />;
-  if (data.error)
+  if (kind === "error")
     content = (
       <Message
         icon={IconTriangleAlert}
@@ -48,7 +78,7 @@ export function GridOverlay({ viewportWidth }: { viewportWidth: number }) {
         }
       />
     );
-  else if (filtering)
+  else if (kind === "noMatch")
     content = (
       <Message
         icon={IconSearch}
@@ -80,12 +110,16 @@ export function GridOverlay({ viewportWidth }: { viewportWidth: number }) {
     );
 
   return (
-    <div
-      className="sticky start-0 flex min-h-56 items-center justify-center p-8"
-      style={{ width: viewportWidth || "100%" }}
-      aria-live="polite"
-    >
-      {content}
+    <div role="row" aria-rowindex={2}>
+      <div
+        role="gridcell"
+        aria-colindex={1}
+        aria-colspan={columnCount}
+        className="sticky start-0 flex min-h-56 items-center justify-center p-8"
+        style={{ width: viewportWidth || "100%" }}
+      >
+        {content}
+      </div>
     </div>
   );
 }

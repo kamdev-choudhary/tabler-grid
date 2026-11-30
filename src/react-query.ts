@@ -10,7 +10,7 @@
  *   <DataGrid {...gridProps} columns={columns} getRowId={(s) => s.id} />
  */
 import {
-  keepPreviousData,
+  hashKey,
   useQuery,
   type QueryKey,
   type UseQueryOptions,
@@ -56,8 +56,15 @@ export function useGridQuery<TRow>({
   query: UseQueryResult<GridPage<TRow>, Error>;
 } {
   const [request, setRequest] = useState<GridRequest | null>(null);
+  const baseHash = hashKey(queryKey);
   const query = useQuery<GridPage<TRow>, Error, GridPage<TRow>, QueryKey>({
-    placeholderData: keepPreviousData,
+    // The previous page stays on screen while the next one loads (no flash of an empty grid),
+    // but only for the same base key: after a switch (another tenant, say) the old rows are
+    // not this list's rows.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery && hashKey(previousQuery.queryKey.slice(0, -1)) === baseHash
+        ? previous
+        : undefined,
     ...options,
     queryKey: [...queryKey, request],
     queryFn: ({ signal }) => queryFn(request!, signal),

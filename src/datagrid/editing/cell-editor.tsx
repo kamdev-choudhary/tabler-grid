@@ -1,18 +1,23 @@
 import { toDayKey } from "../contract.ts";
 import { cn } from "../../cn.ts";
-import { useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent, type SyntheticEvent } from "react";
 import { useGrid } from "../core/context.ts";
 import type { AnyRow } from "../core/features.ts";
 import { columnType, headerName } from "../core/format.ts";
 import type { GridColumn } from "../types/column.ts";
 import { GridCheckbox } from "../components/body/grid-checkbox.tsx";
+import { useGridNav } from "../components/body/grid-nav.ts";
 
 const inputClass =
   "h-full w-full min-w-0 rounded-md border border-ring bg-card px-2 text-sm outline-none ring-3 ring-ring/25";
 
+const stop = (e: SyntheticEvent) => e.stopPropagation();
+
 /**
- * In-cell editor for one value, by column type. Enter or Tab saves, Escape cancels, leaving
- * the cell saves. A validation message keeps the editor open.
+ * In-cell editor for one value, by column type. Enter saves, Tab saves and moves to the next
+ * cell (Shift+Tab the previous), Escape cancels; leaving the cell saves. Keyboard focus goes back
+ * to the cell afterwards. A validation message keeps the editor open. Nothing is saved when the
+ * value didn't change.
  */
 export function CellEditor({
   rowId,
@@ -26,11 +31,34 @@ export function CellEditor({
   value: unknown;
 }) {
   const { editing, text } = useGrid();
+  const nav = useGridNav();
   const type = columnType(column);
-  const [draft, setDraft] = useState(() => toDraft(type, value));
+  const [initial] = useState(() => toDraft(type, value));
+  const [draft, setDraft] = useState(initial);
   const [problem, setProblem] = useState<string | null>(null);
+  // Set once the editor has saved or cancelled: the blur that follows (the input leaving the
+  // page) must not save again, or save what Escape threw away.
+  const closed = useRef(false);
+  // A <select> changed with the arrow keys is still being chosen; with the pointer it's chosen.
+  const keyboard = useRef(false);
+  const wrapper = useRef<HTMLDivElement>(null);
 
+  /** Hands keyboard focus back to the grid: this cell, or `offset` columns along. */
+  const returnFocus = (offset = 0) => {
+    const cell = wrapper.current?.closest<HTMLElement>("[data-row][data-col]");
+    if (!cell || !nav) return;
+    nav.focusCell(Number(cell.dataset.row), Number(cell.dataset.col) + offset);
+  };
+
+  /** True when the editor closed (saved, or nothing to save). */
   const save = (next = draft) => {
+    if (closed.current) return true;
+    // Compare as the editor sees values ("2026-11-19", not a Date): unchanged isn't an edit.
+    if (next === initial) {
+      closed.current = true;
+      editing.cancel();
+      return true;
+    }
     const message = editing.commit(
       rowId,
       row,
@@ -39,22 +67,41 @@ export function CellEditor({
       value,
     );
     setProblem(message);
+    if (message === null) closed.current = true;
     return message === null;
   };
+
+  const cancel = () => {
+    closed.current = true;
+    editing.cancel();
+  };
+
   const onKeyDown = (e: KeyboardEvent) => {
     e.stopPropagation(); // keep grid keyboard navigation out of the editor
-    if (e.key === "Escape") editing.cancel();
-    if (e.key === "Enter" || e.key === "Tab") {
-      if (!save()) e.preventDefault();
+    if (e.key === "Escape") {
+      e.preventDefault();
+      cancel();
+      returnFocus();
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (save()) returnFocus();
+    } else if (e.key === "Tab") {
+      e.preventDefault();
+      if (save()) returnFocus(e.shiftKey ? -1 : 1);
+    } else if (e.key.startsWith("Arrow") || e.key === "Home" || e.key === "End") {
+      keyboard.current = true;
     }
   };
+
   const label = text.editCell(headerName(column));
   const common = {
     autoFocus: true,
     "aria-label": label,
     "aria-invalid": problem ? true : undefined,
     onKeyDown,
-    onBlur: () => save(),
+    onBlur: () => {
+      save();
+    },
     className: cn(
       inputClass,
       problem && "border-destructive ring-destructive/30",
@@ -62,14 +109,27 @@ export function CellEditor({
   };
 
   return (
-    <div className="relative h-full w-full py-1">
+    // Clicks in the editor aren't clicks on the row (onRowClick), nor a new double-click.
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+    <div
+      ref={wrapper}
+      data-cell-editor=""
+      className="relative h-full w-full py-1"
+      onClick={stop}
+      onDoubleClick={stop}
+    >
       {type === "select" ? (
         <select
           {...common}
           value={draft}
+          onPointerDown={() => {
+            keyboard.current = false;
+          }}
           onChange={(e) => {
             setDraft(e.target.value);
-            save(e.target.value);
+            setProblem(null);
+            // Picked with the pointer: that's the choice. With the keyboard, Enter or leaving saves.
+            if (!keyboard.current) save(e.target.value);
           }}
         >
           <option value="">—</option>

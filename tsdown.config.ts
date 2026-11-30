@@ -1,5 +1,9 @@
 import { defineConfig } from "tsdown";
 
+// `pnpm build` writes to a temporary folder and swaps it in only when everything succeeded
+// (scripts/build.mjs), so a failed build never leaves dist/ empty. `pnpm dev` writes to dist/.
+const outDir = process.env.TABLERGRID_OUT_DIR ?? "dist";
+
 export default defineConfig({
   entry: {
     index: "src/index.ts",
@@ -16,6 +20,7 @@ export default defineConfig({
   unbundle: true,
   dts: true,
   sourcemap: true,
+  outDir,
   clean: true,
   // Keep constants as named imports: inlining them across modules leaves empty
   // `import "./x.js"` statements behind.
@@ -26,9 +31,9 @@ export default defineConfig({
     banner: (chunk) =>
       chunk.facadeModuleId?.endsWith(".tsx") ? '"use client";' : "",
   },
-  // Plain CSS entry points, copied as is. styles.css is compiled by `pnpm build:css`.
+  // Plain CSS entry points, copied as is. styles.css is compiled by scripts/build.mjs.
   copy: [
-    { from: "src/styles/tailwind.css", to: "dist" },
-    { from: "src/styles/theme.css", to: "dist" },
+    { from: "src/styles/tailwind.css", to: outDir },
+    { from: "src/styles/theme.css", to: outDir },
   ],
 });
