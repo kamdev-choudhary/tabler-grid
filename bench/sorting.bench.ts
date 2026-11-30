@@ -6,7 +6,7 @@
 import type { SortingState } from "@tanstack/react-table";
 import { describe, test } from "vitest";
 import { COLUMNS, ROWS_100K, ROWS_10K, type BenchRow } from "./data.ts";
-import { HEAVY, LIGHT, consume } from "./options.ts";
+import { FRESH, HEAVY, LIGHT, collectGarbage, consume } from "./options.ts";
 import { createGridTable as createGridTableImport } from "./table.ts";
 
 const createGridTable = createGridTableImport;
@@ -31,7 +31,12 @@ for (const [size, rows, options] of [
       test(name, async ({ bench }) => {
         await bench(
           name,
-          { beforeEach: () => void grid.sorted([]) },
+          {
+            beforeEach: () => {
+              grid.sorted([]);
+              collectGarbage();
+            },
+          },
           () => consume(grid.sorted(sorting)),
         ).run(options);
       });
@@ -41,7 +46,7 @@ for (const [size, rows, options] of [
 describe("core row model 100k", () => {
   // What a new `rows` array costs before any sort: TanStack builds a row object per data row.
   test("build rows (no sort)", async ({ bench }) => {
-    await bench("build rows", () => {
+    await bench("build rows", FRESH, () => {
       const grid = createGridTable<BenchRow>(ROWS_100K, COLUMNS);
       consume(grid.table.getCoreRowModel().rows.length);
     }).run(HEAVY);
@@ -70,6 +75,6 @@ describe("comparators over 100k (Array.prototype.sort)", () => {
     test(field, async ({ bench }) => {
       const input = stubs(field);
       const sortFn = sortFnOf(field);
-      await bench(`${field} comparator`, () => consume(input.slice().sort((a, b) => sortFn(a, b, field)))).run(HEAVY);
+      await bench(`${field} comparator`, FRESH, () => consume(input.slice().sort((a, b) => sortFn(a, b, field)))).run(HEAVY);
     });
 });

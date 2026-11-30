@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, test } from "vitest";
 import { csvField as csvFieldImport, exportCsv as exportCsvImport } from "../src/datagrid/export/csv.ts";
 import type { ExportCell, ExportTable } from "../src/datagrid/export/collect.ts";
 import { COLUMNS, ROWS_100K, type BenchRow } from "./data.ts";
-import { HEAVY, LIGHT, consume } from "./options.ts";
+import { FRESH, HEAVY, LIGHT, consume } from "./options.ts";
 
 const csvField = csvFieldImport;
 const exportCsv = exportCsvImport;
@@ -89,7 +89,7 @@ describe("csv", () => {
     ] as const)
       test(label, async ({ bench }) => {
         const table = exportTable(ROWS_100K.slice(0, count));
-        await bench(`exportCsv ${label} x7 columns`, () => {
+        await bench(`exportCsv ${label} x7 columns`, FRESH, () => {
           exportCsv(table, "bench");
           consume(lastBlob?.size);
         }).run(options);

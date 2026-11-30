@@ -19,6 +19,8 @@ const RENDER = "bench/render.bench.ts";
 export default defineConfig({
   root,
   test: {
+    // Lets heavy benchmarks collect garbage between samples (options.ts, FRESH).
+    execArgv: ["--expose-gc"],
     // Each project sets its own `benchmark.include`: with `extends: true` a list set here would be
     // concatenated with the project's, and every file would run in both projects.
     projects: [

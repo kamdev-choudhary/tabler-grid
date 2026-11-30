@@ -6,7 +6,7 @@ import {
   type GridFilterModel,
 } from "../src/datagrid/contract.ts";
 import { COLUMNS, FILTERS, ROWS_100K, ROWS_10K, SEARCH, type BenchRow } from "./data.ts";
-import { HEAVY, LIGHT, consume } from "./options.ts";
+import { FRESH, HEAVY, LIGHT, consume } from "./options.ts";
 
 // Local constants: no module-export getter in the timed loop.
 const filterRows = filterRowsImport;
@@ -20,14 +20,14 @@ const cases: [string, GridFilterModel, string][] = [
   ["filter + search", FILTERS.and3, SEARCH],
 ];
 
-for (const [size, rows, options] of [
-  ["10k", ROWS_10K, LIGHT],
-  ["100k", ROWS_100K, HEAVY],
+for (const [size, rows, options, fnOptions] of [
+  ["10k", ROWS_10K, LIGHT, {}],
+  ["100k", ROWS_100K, HEAVY, FRESH],
 ] as const) {
   describe(`filterRows ${size}`, () => {
     for (const [name, filters, search] of cases)
       test(name, async ({ bench }) => {
-        await bench(name, () => consume(filterRows(rows, COLUMNS, filters, search))).run(options);
+        await bench(name, fnOptions, () => consume(filterRows(rows, COLUMNS, filters, search))).run(options);
       });
   });
 }

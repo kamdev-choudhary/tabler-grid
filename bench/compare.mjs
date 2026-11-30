@@ -57,7 +57,7 @@ function load(path) {
         for (const task of benchmark.tasks) {
           if (task.fromStore) continue;
           const { latency } = task;
-          out[`${name} > ${test.fullName} > ${task.name}`] = {
+          out[[name, ...test.ancestorTitles, test.title, task.name].join(" > ")] = {
             mean: latency.mean,
             p50: latency.p50,
             p75: latency.p75,
@@ -109,6 +109,9 @@ for (const id of new Set([...Object.keys(baseline), ...Object.keys(latest)])) {
     rows.push({ id, status, before, after, change });
   }
 }
+// Nothing in common means the comparison checked nothing: a renamed suite, or the wrong file.
+if (!rows.some((r) => r.change !== undefined))
+  fail("no benchmark appears in both the baseline and the latest results. Update the baseline (--update).");
 
 const ORDER = { regression: 0, missing: 1, faster: 2, new: 3, ok: 4 };
 rows.sort((a, b) => ORDER[a.status] - ORDER[b.status] || (b.change ?? 0) - (a.change ?? 0));

@@ -1,0 +1,470 @@
+{
+  "format": "bench-compact-v1",
+  "createdAt": "2026-11-30T17:51:06.290Z",
+  "environment": {
+    "node": "v24.22.1",
+    "platform": "darwin-arm64",
+    "ci": false
+  },
+  "benchmarks": {
+    "bench/drizzle.bench.ts > drizzle gridQuery 5 filters + search + 2 sorts > gridQuery + render SQL x100": {
+      "mean": 26.094046859375016,
+      "p50": 21.81854149999981,
+      "p75": 25.579625249999708,
+      "p99": 90.8979672899998,
+      "min": 17.286999999999807,
+      "rme": 14.974740668544392,
+      "samples": 64
+    },
+    "bench/drizzle.bench.ts > drizzle gridQuery 5 filters + search + 2 sorts > gridQuery x100": {
+      "mean": 6.899985951724126,
+      "p50": 5.852707999999893,
+      "p75": 6.7138340000001335,
+      "p99": 19.000084519999838,
+      "min": 4.4509579999999005,
+      "rme": 8.22200417161732,
+      "samples": 145
+    },
+    "bench/export.bench.ts > csv csvField x100k cells > csvField x100k": {
+      "mean": 29.511978578125003,
+      "p50": 21.466166999999928,
+      "p75": 26.44895799999989,
+      "p99": 113.0628623299998,
+      "min": 19.027958000000012,
+      "rme": 18.374781903443946,
+      "samples": 64
+    },
+    "bench/export.bench.ts > csv exportCsv (download stubbed) 100k rows > exportCsv 100k rows x7 columns": {
+      "mean": 310.4977665000001,
+      "p50": 279.58110450000004,
+      "p75": 344.1929267500004,
+      "p99": 468.58108106000003,
+      "min": 198.19145800000024,
+      "rme": 19.79399029098684,
+      "samples": 10
+    },
+    "bench/export.bench.ts > csv exportCsv (download stubbed) 10k rows > exportCsv 10k rows x7 columns": {
+      "mean": 21.989548156249977,
+      "p50": 21.796291999999994,
+      "p75": 23.582906499999922,
+      "p99": 33.3783764199999,
+      "min": 17.578333999999813,
+      "rme": 4.056273073547528,
+      "samples": 64
+    },
+    "bench/filtering.bench.ts > filterRows 100k AND of 3 > AND of 3": {
+      "mean": 39.39576305882346,
+      "p50": 37.53058400000009,
+      "p75": 37.868978499999685,
+      "p99": 67.29781249999905,
+      "min": 37.19462500000009,
+      "rme": 5.2530148823455125,
+      "samples": 51
+    },
+    "bench/filtering.bench.ts > filterRows 100k filter + search > filter + search": {
+      "mean": 45.795267954545615,
+      "p50": 45.52000000000044,
+      "p75": 46.19870849999825,
+      "p99": 48.87865424999913,
+      "min": 44.294207999999344,
+      "rme": 0.7730566254717538,
+      "samples": 44
+    },
+    "bench/filtering.bench.ts > filterRows 100k OR of 3 > OR of 3": {
+      "mean": 58.65784054285714,
+      "p50": 58.50025000000096,
+      "p75": 59.1924584999997,
+      "p99": 60.52696905999892,
+      "min": 57.377792000001136,
+      "rme": 0.4600804577381863,
+      "samples": 35
+    },
+    "bench/filtering.bench.ts > filterRows 100k search only > search only": {
+      "mean": 25.424406025316525,
+      "p50": 25.517665999999736,
+      "p75": 25.74620849999974,
+      "p99": 26.114169479999035,
+      "min": 24.729708000000755,
+      "rme": 0.35891603970580527,
+      "samples": 79
+    },
+    "bench/filtering.bench.ts > filterRows 100k single filter > single filter": {
+      "mean": 9.878629778325049,
+      "p50": 9.783667000000605,
+      "p75": 9.882708500000263,
+      "p99": 11.342726160000366,
+      "min": 9.391874999999345,
+      "rme": 0.8336542639951461,
+      "samples": 203
+    },
+    "bench/filtering.bench.ts > filterRows 10k AND of 3 > AND of 3": {
+      "mean": 3.8327031149425297,
+      "p50": 3.806666999999834,
+      "p75": 3.8899160000000848,
+      "p99": 4.415758400000004,
+      "min": 3.6007089999998243,
+      "rme": 0.585732745037302,
+      "samples": 261
+    },
+    "bench/filtering.bench.ts > filterRows 10k filter + search > filter + search": {
+      "mean": 4.172435041666709,
+      "p50": 4.114353999999821,
+      "p75": 4.233906250000018,
+      "p99": 4.862891740000003,
+      "min": 4.0287500000004,
+      "rme": 0.4928646713783615,
+      "samples": 240
+    },
+    "bench/filtering.bench.ts > filterRows 10k OR of 3 > OR of 3": {
+      "mean": 5.743678325714295,
+      "p50": 5.731500000000324,
+      "p75": 5.857708499999944,
+      "p99": 6.270488920000179,
+      "min": 5.450917000000118,
+      "rme": 0.44783358285303226,
+      "samples": 175
+    },
+    "bench/filtering.bench.ts > filterRows 10k search only > search only": {
+      "mean": 2.468269490147761,
+      "p50": 2.452562499999658,
+      "p75": 2.5326664999997774,
+      "p99": 2.7929895500001294,
+      "min": 2.326125000000502,
+      "rme": 0.4150218496656136,
+      "samples": 406
+    },
+    "bench/filtering.bench.ts > filterRows 10k single filter > single filter": {
+      "mean": 0.9863469911330067,
+      "p50": 0.9254580000000487,
+      "p75": 1.0225624999999354,
+      "p99": 1.8103958800000286,
+      "min": 0.8418749999999591,
+      "rme": 1.1361818631401484,
+      "samples": 1015
+    },
+    "bench/filtering.bench.ts > matchesFilterModel per row, x10k rows > 5 filters x10k": {
+      "mean": 3.2246073247587868,
+      "p50": 3.1582909999997355,
+      "p75": 3.3108960000008665,
+      "p99": 3.579903500001092,
+      "min": 3.1253340000002936,
+      "rme": 0.4075828716068025,
+      "samples": 311
+    },
+    "bench/filtering.bench.ts > matchesFilterModel per row, x10k rows > AND of 3 x10k": {
+      "mean": 4.051617587044795,
+      "p50": 4.084915999999794,
+      "p75": 4.198062499999651,
+      "p99": 4.402674499999412,
+      "min": 3.750332999999955,
+      "rme": 0.59352736404201,
+      "samples": 247
+    },
+    "bench/filtering.bench.ts > matchesFilterModel per row, x10k rows > OR of 3 x10k": {
+      "mean": 5.898068882352931,
+      "p50": 5.823082999999315,
+      "p75": 6.0585315000016635,
+      "p99": 6.421265230000099,
+      "min": 5.673249999999825,
+      "rme": 0.5424669395948905,
+      "samples": 170
+    },
+    "bench/filtering.bench.ts > matchesFilterModel per row, x10k rows > single filter x10k": {
+      "mean": 0.89576726051928,
+      "p50": 0.9013339999983145,
+      "p75": 0.9132500000014261,
+      "p99": 1.0964564399988739,
+      "min": 0.8334580000009737,
+      "rme": 0.38282690406744,
+      "samples": 1117
+    },
+    "bench/render.bench.ts > DataGrid 10k rows mount (infinite) > mount 10k rows, infinite": {
+      "mean": 41.52526453061225,
+      "p50": 38.14637500000026,
+      "p75": 48.19862499999999,
+      "p99": 94.21849184000013,
+      "min": 26.283250000000407,
+      "rme": 10.413005448025054,
+      "samples": 49
+    },
+    "bench/render.bench.ts > DataGrid 10k rows mount (pages) > mount 10k rows, pages": {
+      "mean": 43.774044456521686,
+      "p50": 40.847083499999826,
+      "p75": 48.74630174999993,
+      "p99": 94.40174839999978,
+      "min": 26.734999999999673,
+      "rme": 9.974794432271219,
+      "samples": 46
+    },
+    "bench/render.bench.ts > DataGrid 10k rows sort change re-render after sort (date) > re-render after sort by createdAt": {
+      "mean": 167.74529476923078,
+      "p50": 159.98229100000026,
+      "p75": 168.17983300000014,
+      "p99": 250.05400500000093,
+      "min": 133.9517080000005,
+      "rme": 11.829962337234084,
+      "samples": 13
+    },
+    "bench/render.bench.ts > DataGrid 10k rows sort change re-render after sort (number) > re-render after sort by amount": {
+      "mean": 29.43276330434776,
+      "p50": 26.37366699999984,
+      "p75": 31.59295800000109,
+      "p99": 82.0076965599995,
+      "min": 19.84862499999872,
+      "rme": 11.24477065158177,
+      "samples": 69
+    },
+    "bench/render.bench.ts > DataGrid 10k rows sort change re-render after sort (text) > re-render after sort by name": {
+      "mean": 47.24180802325561,
+      "p50": 46.07312499999898,
+      "p75": 55.66100000000006,
+      "p99": 74.13780685999978,
+      "min": 32.21649999999863,
+      "rme": 7.6203453648361466,
+      "samples": 43
+    },
+    "bench/request.bench.ts > grid request round trip > encode → query string → parse x1000": {
+      "mean": 23.529037124999935,
+      "p50": 22.58785399999988,
+      "p75": 24.780271249999828,
+      "p99": 57.007023959999806,
+      "min": 14.189957999999933,
+      "rme": 8.347800285546624,
+      "samples": 64
+    },
+    "bench/request.bench.ts > grid request round trip > encodeGridRequest x1000": {
+      "mean": 2.1354404818763326,
+      "p50": 1.8837079999998423,
+      "p75": 2.191874999999982,
+      "p99": 8.471586559999922,
+      "min": 1.5210000000001855,
+      "rme": 4.40997470327251,
+      "samples": 469
+    },
+    "bench/request.bench.ts > grid request round trip > gridRequestSchema.parse x1000": {
+      "mean": 12.151294216867472,
+      "p50": 11.32745900000009,
+      "p75": 13.664353499999834,
+      "p99": 23.37539005999985,
+      "min": 8.975582999999915,
+      "rme": 6.108109868924616,
+      "samples": 83
+    },
+    "bench/sorting.bench.ts > comparators over 100k (Array.prototype.sort) active > active comparator": {
+      "mean": 12.690190664556654,
+      "p50": 12.576520499998878,
+      "p75": 12.832718750007189,
+      "p99": 15.760380380006392,
+      "min": 12.001250000001164,
+      "rme": 0.8247869765936259,
+      "samples": 158
+    },
+    "bench/sorting.bench.ts > comparators over 100k (Array.prototype.sort) amount > amount comparator": {
+      "mean": 72.9418629999969,
+      "p50": 71.5624164999972,
+      "p75": 79.05978124999456,
+      "p99": 88.94347256999099,
+      "min": 62.9115829999937,
+      "rme": 4.18461496608491,
+      "samples": 28
+    },
+    "bench/sorting.bench.ts > comparators over 100k (Array.prototype.sort) createdAt > createdAt comparator": {
+      "mean": 875.0156248,
+      "p50": 880.8866665000023,
+      "p75": 892.4673540000003,
+      "p99": 914.1484814400017,
+      "min": 840.5965830000059,
+      "rme": 2.1056539146868722,
+      "samples": 10
+    },
+    "bench/sorting.bench.ts > comparators over 100k (Array.prototype.sort) name > name comparator": {
+      "mean": 157.73738784615293,
+      "p50": 160.05404199999612,
+      "p75": 163.60879199999908,
+      "p99": 168.56951799999834,
+      "min": 144.04379200000403,
+      "rme": 3.0861400664843512,
+      "samples": 13
+    },
+    "bench/sorting.bench.ts > comparators over 100k (Array.prototype.sort) status > status comparator": {
+      "mean": 67.5521180999989,
+      "p50": 67.6505204999994,
+      "p75": 68.17539649999162,
+      "p99": 70.59033357000212,
+      "min": 65.49566699999559,
+      "rme": 0.6902341862881081,
+      "samples": 30
+    },
+    "bench/sorting.bench.ts > core row model 100k build rows (no sort) > build rows": {
+      "mean": 77.90670192307685,
+      "p50": 71.62204199999906,
+      "p75": 81.7800729999999,
+      "p99": 159.21970825000244,
+      "min": 59.34545799999614,
+      "rme": 12.154665896658065,
+      "samples": 26
+    },
+    "bench/sorting.bench.ts > sorted row model 100k boolean (active) desc > boolean (active) desc": {
+      "mean": 51.57995841025622,
+      "p50": 51.088583999997354,
+      "p75": 52.57183399999849,
+      "p99": 58.42598957999885,
+      "min": 47.38454199999978,
+      "rme": 1.4227342513979033,
+      "samples": 39
+    },
+    "bench/sorting.bench.ts > sorted row model 100k date (createdAt) > date (createdAt)": {
+      "mean": 1302.8376248999994,
+      "p50": 1165.4154579999995,
+      "p75": 1207.7531357499993,
+      "p99": 1956.1186905900022,
+      "min": 1066.9807079999955,
+      "rme": 18.452608806100734,
+      "samples": 10
+    },
+    "bench/sorting.bench.ts > sorted row model 100k multi: status, amount desc > multi: status, amount desc": {
+      "mean": 445.4806209999988,
+      "p50": 423.16835450000144,
+      "p75": 463.7927394999988,
+      "p99": 561.2197312200008,
+      "min": 395.7802919999958,
+      "rme": 8.892644568086407,
+      "samples": 10
+    },
+    "bench/sorting.bench.ts > sorted row model 100k number (amount) > number (amount)": {
+      "mean": 285.5558000000001,
+      "p50": 223.55589599999985,
+      "p75": 356.63378099999954,
+      "p99": 548.3261237199999,
+      "min": 187.71537499999977,
+      "rme": 31.556701354795702,
+      "samples": 10
+    },
+    "bench/sorting.bench.ts > sorted row model 100k select (status) > select (status)": {
+      "mean": 110.37688378947419,
+      "p50": 107.89674999999988,
+      "p75": 110.60889600000155,
+      "p99": 137.30649112000276,
+      "min": 106.04545800000051,
+      "rme": 3.5518005925843448,
+      "samples": 19
+    },
+    "bench/sorting.bench.ts > sorted row model 100k text (name) > text (name)": {
+      "mean": 351.09798750000084,
+      "p50": 258.9383335000002,
+      "p75": 390.51718775000063,
+      "p99": 756.5450394100021,
+      "min": 239.44254200000069,
+      "rme": 36.34884676712013,
+      "samples": 10
+    },
+    "bench/sorting.bench.ts > sorted row model 10k boolean (active) desc > boolean (active) desc": {
+      "mean": 3.639160458181909,
+      "p50": 3.6061250000020664,
+      "p75": 3.6478750000005675,
+      "p99": 4.14792250000144,
+      "min": 3.5137089999989257,
+      "rme": 0.4975950375924041,
+      "samples": 275
+    },
+    "bench/sorting.bench.ts > sorted row model 10k date (createdAt) > date (createdAt)": {
+      "mean": 142.86438017187504,
+      "p50": 92.50935400000071,
+      "p75": 188.22283374999915,
+      "p99": 399.1085432100001,
+      "min": 81.61195899999984,
+      "rme": 15.011024382711788,
+      "samples": 64
+    },
+    "bench/sorting.bench.ts > sorted row model 10k multi: status, amount desc > multi: status, amount desc": {
+      "mean": 23.016035859374487,
+      "p50": 22.536333500000183,
+      "p75": 22.76137475000087,
+      "p99": 28.711703750000197,
+      "min": 22.05829199999789,
+      "rme": 1.5952402519076432,
+      "samples": 64
+    },
+    "bench/sorting.bench.ts > sorted row model 10k number (amount) > number (amount)": {
+      "mean": 17.29151696874998,
+      "p50": 17.12149999999997,
+      "p75": 18.27812525000013,
+      "p99": 23.020074999999988,
+      "min": 12.84616700000015,
+      "rme": 3.4137102454394803,
+      "samples": 64
+    },
+    "bench/sorting.bench.ts > sorted row model 10k select (status) > select (status)": {
+      "mean": 11.405716340909208,
+      "p50": 10.38916700000118,
+      "p75": 11.222906499999226,
+      "p99": 25.020008170000587,
+      "min": 9.843832999998995,
+      "rme": 8.819759673483638,
+      "samples": 88
+    },
+    "bench/sorting.bench.ts > sorted row model 10k text (name) > text (name)": {
+      "mean": 23.695954375000003,
+      "p50": 22.044667000000004,
+      "p75": 23.706978749999962,
+      "p99": 54.09319041999997,
+      "min": 17.077166000000034,
+      "rme": 8.77145944854235,
+      "samples": 64
+    },
+    "bench/state.bench.ts > grid state, 60 columns diffGridState > diffGridState (everything changed) x1000": {
+      "mean": 8.645963793103563,
+      "p50": 8.168854499999725,
+      "p75": 8.849499999999807,
+      "p99": 18.7319027000008,
+      "min": 7.07629100000122,
+      "rme": 4.7757205613198215,
+      "samples": 116
+    },
+    "bench/state.bench.ts > grid state, 60 columns diffGridState > diffGridState (one sort) x1000": {
+      "mean": 2.3674658018867847,
+      "p50": 2.2782500000002983,
+      "p75": 2.5425417500005096,
+      "p99": 4.51102141000055,
+      "min": 1.8634169999986625,
+      "rme": 2.0298420277228444,
+      "samples": 424
+    },
+    "bench/state.bench.ts > grid state, 60 columns mergeGridState > mergeGridState (parsed view) x1000": {
+      "mean": 39.97854098437498,
+      "p50": 33.25464600000032,
+      "p75": 40.64264600000024,
+      "p99": 119.66872892000004,
+      "min": 28.24158299999999,
+      "rme": 10.94515147599906,
+      "samples": 64
+    },
+    "bench/state.bench.ts > grid state, 7 columns diffGridState > diffGridState (everything changed) x1000": {
+      "mean": 3.2608138709677443,
+      "p50": 2.607479000000012,
+      "p75": 2.6519067499999665,
+      "p99": 11.556123809999725,
+      "min": 2.5830000000000837,
+      "rme": 7.083934137478891,
+      "samples": 310
+    },
+    "bench/state.bench.ts > grid state, 7 columns diffGridState > diffGridState (one sort) x1000": {
+      "mean": 5.560794477777755,
+      "p50": 3.279458499999919,
+      "p75": 5.22825024999986,
+      "p99": 47.005068569999935,
+      "min": 2.563499999999749,
+      "rme": 19.781788134708634,
+      "samples": 180
+    },
+    "bench/state.bench.ts > grid state, 7 columns mergeGridState > mergeGridState (parsed view) x1000": {
+      "mean": 5.3486903882978725,
+      "p50": 4.978187499999933,
+      "p75": 5.11955199999997,
+      "p99": 8.576368419999977,
+      "min": 4.613040999999839,
+      "rme": 3.096214257135558,
+      "samples": 188
+    }
+  }
+}

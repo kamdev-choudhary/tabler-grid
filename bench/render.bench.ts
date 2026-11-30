@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { DataGrid } from "../src/datagrid/index.ts";
 import type { DataGridProps, GridSortingItem } from "../src/datagrid/types/grid.ts";
 import { COLUMNS, ROWS_10K, type BenchRow } from "./data.ts";
-import { HEAVY } from "./options.ts";
+import { FRESH, HEAVY, collectGarbage } from "./options.ts";
 
 const getRowId = (row: BenchRow) => row.id;
 
@@ -32,7 +32,10 @@ describe("DataGrid 10k rows", () => {
       let view: RenderResult | undefined;
       await bench(
         `mount 10k rows, ${paginationMode}`,
-        { afterEach: () => cleanup() },
+        {
+          afterEach: () => cleanup(),
+          beforeEach: collectGarbage,
+        },
         () => {
           act(() => {
             view = render(grid({ paginationMode }));
@@ -64,6 +67,7 @@ describe("DataGrid 10k rows", () => {
       test(`re-render after sort (${label})`, async ({ bench }) => {
         await bench(
           `re-render after sort by ${field}`,
+          FRESH,
           // Each sample sorts the other way round from the last, so every sample re-sorts.
           () => {
             flip = !flip;
