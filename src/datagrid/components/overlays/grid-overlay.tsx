@@ -71,9 +71,7 @@ export function GridOverlay({
         action={
           // Only offer it when something can load again: the grid's own data source, or the app's onRefresh.
           (data.mode === "dataSource" || props.onRefresh) && (
-            <Button size="sm" variant="outline" onClick={data.refetch}>
-              <IconRefreshCw aria-hidden="true" /> {text.tryAgain}
-            </Button>
+            <TryAgain />
           )
         }
       />
@@ -192,6 +190,21 @@ export function PlaceholderCells({
       </div>
     );
   });
+}
+
+/** "Try again" after a load failed (loads what failed again). */
+export function TryAgain({ small }: { small?: boolean }) {
+  const { data, text } = useGrid();
+  return (
+    <Button
+      size={small ? "xs" : "sm"}
+      variant="outline"
+      tabIndex={small ? -1 : undefined}
+      onClick={data.refetch}
+    >
+      <IconRefreshCw aria-hidden="true" /> {text.tryAgain}
+    </Button>
+  );
 }
 
 function Message({

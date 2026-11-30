@@ -1,8 +1,7 @@
-import { Button } from "../../../ui/button.tsx";
-import { IconRefreshCw, IconTriangleAlert } from "../../../icons/glyphs.ts";
+import { IconTriangleAlert } from "../../../icons/glyphs.ts";
 import type { CSSProperties, Ref } from "react";
 import { useGrid } from "../../core/context.ts";
-import { PlaceholderCells } from "../overlays/grid-overlay.tsx";
+import { PlaceholderCells, TryAgain } from "../overlays/grid-overlay.tsx";
 
 /**
  * Lazy mode: a row whose block isn't loaded yet (placeholder bars, busy), or whose block failed
@@ -29,7 +28,7 @@ export function PlaceholderRow({
   style: CSSProperties;
   measureRef: Ref<HTMLDivElement>;
 }) {
-  const { data, rowHeight, text, table } = useGrid();
+  const { rowHeight, table } = useGrid();
   const cell = (col: number) => ({
     role: "gridcell",
     tabIndex: activeCol === col ? 0 : -1,
@@ -62,9 +61,7 @@ export function PlaceholderRow({
               <>
                 <IconTriangleAlert size={16} aria-hidden="true" />
                 <span className="truncate">{failed}</span>
-                <Button size="xs" variant="outline" tabIndex={-1} onClick={data.refetch}>
-                  <IconRefreshCw aria-hidden="true" /> {text.tryAgain}
-                </Button>
+                <TryAgain small />
               </>
             )}
           </div>

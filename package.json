@@ -64,6 +64,8 @@
     "prepublishOnly": "pnpm typecheck && pnpm test && pnpm build",
     "test": "vitest run",
     "test:watch": "vitest",
+    "bench": "vitest bench --run --config bench/vitest.config.ts --reporter=verbose",
+    "bench:ci": "vitest bench --run --config bench/vitest.config.ts --reporter=verbose --reporter=json --outputFile.json=bench/results/latest.json",
     "check:package": "publint --strict && attw --pack . --profile esm-only --exclude-entrypoints styles.css tailwind.css theme.css",
     "size": "size-limit",
     "changeset": "changeset",

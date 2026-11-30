@@ -157,6 +157,9 @@ export function useGridData<T>(options: {
   const fetchNextControlled = useCallback(() => {
     if (!controlledHasNext || controlledLoading) return;
     const page = Math.ceil(controlledRows.length / state.pagination.pageSize);
+    // Already asked for: no update at all. The body calls this after every render near the
+    // end, and even an update that changes nothing renders the grid again (a render loop).
+    if (next.listKey === listKey && next.page >= page) return;
     setNext((current) =>
       current.listKey === listKey && current.page >= page ? current : { listKey, page },
     );
@@ -166,6 +169,7 @@ export function useGridData<T>(options: {
     controlledRows.length,
     state.pagination.pageSize,
     listKey,
+    next,
   ]);
   // Client and controlled grids can only ask the app to load again.
   const refreshFromApp = useCallback(() => {

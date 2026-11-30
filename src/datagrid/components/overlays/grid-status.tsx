@@ -1,8 +1,7 @@
-import { Button } from "../../../ui/button.tsx";
-import { IconRefreshCw, IconTriangleAlert } from "../../../icons/glyphs.ts";
+import { IconTriangleAlert } from "../../../icons/glyphs.ts";
 import { useState } from "react";
 import { useGrid } from "../../core/context.ts";
-import { overlayKind } from "./grid-overlay.tsx";
+import { overlayKind, TryAgain } from "./grid-overlay.tsx";
 
 /** "Try again" is only offered when something can load again. */
 const canRetry = (grid: ReturnType<typeof useGrid>) =>
@@ -67,9 +66,7 @@ export function ErrorBanner() {
         {errorDetail(data.error, text.errorDetail)}
       </span>
       {canRetry(grid) && (
-        <Button size="sm" variant="outline" onClick={data.refetch}>
-          <IconRefreshCw aria-hidden="true" /> {text.tryAgain}
-        </Button>
+        <TryAgain />
       )}
     </div>
   );

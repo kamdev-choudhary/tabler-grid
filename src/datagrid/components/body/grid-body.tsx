@@ -370,12 +370,13 @@ export function GridBody({
         // Not loaded (lazy). A failed block says so on its first row in view.
         let failed: string | null = null;
         if (lazy?.failed(item.index)) {
-          const block = Math.floor(item.index / lazy.blockSize);
+          const size = lazy.blockSize();
+          const block = Math.floor(item.index / size);
           failed = failedShown.has(block)
             ? ""
             : grid.text.rowsFailed(
-                formatCount(block * lazy.blockSize + 1, locale),
-                formatCount(Math.min(count, (block + 1) * lazy.blockSize), locale),
+                formatCount(block * size + 1, locale),
+                formatCount(Math.min(count, (block + 1) * size), locale),
               );
           failedShown.add(block);
         }
