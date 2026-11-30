@@ -163,13 +163,13 @@ function isFilterValue(v: unknown): v is GridFilterValue {
  * stays small. Returns null when it doesn't match.
  */
 export function parseFilterModel(input: unknown): GridFilterModel | null {
-  if (typeof input !== "object" || input === null) return null;
+  if (typeof input !== "object" || input === null || Array.isArray(input)) return null;
   const { logic = "and", items = [] } = input as Record<string, unknown>;
   if (logic !== "and" && logic !== "or") return null;
   if (!Array.isArray(items) || items.length > GRID_MAX_FILTERS) return null;
   const parsed: GridFilterItem[] = [];
   for (const raw of items) {
-    if (typeof raw !== "object" || raw === null) return null;
+    if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return null;
     const { id, field, operator, value } = raw as Record<string, unknown>;
     if (id !== undefined && !isShortString(id, 64)) return null;
     if (!isShortString(field, 64) || field.length === 0) return null;

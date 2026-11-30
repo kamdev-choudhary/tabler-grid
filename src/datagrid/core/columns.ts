@@ -110,6 +110,8 @@ export function buildColumnDefs<T>(
       enableSorting: column.sortable ?? true,
       sortFn,
       sortUndefined: "last",
+      // Every type sorts ascending first (TanStack's auto would start numbers descending).
+      sortDescFirst: false,
       enableHiding: column.hideable ?? true,
       enableResizing: column.resizable ?? true,
       enablePinning: column.pinnable ?? true,
