@@ -1,14 +1,16 @@
 ---
 import "../styles/global.css";
+import Search from "../components/Search.astro";
 import { NPM, REPO, url } from "../lib.ts";
 
 interface Props {
   title: string;
   description: string;
-  current?: "home" | "docs";
+  current?: "home" | "docs" | "playground";
 }
 const { title, description, current } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogImage = new URL(url("og.png"), Astro.site);
 ---
 
 <!doctype html>
@@ -19,9 +21,21 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#fbfcfe" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1a30" media="(prefers-color-scheme: dark)" />
+    <meta property="og:site_name" content="tablergrid" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="tablergrid: a React data grid. A table of shipments with a highlighted row." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
     <link rel="icon" type="image/svg+xml" href={url("favicon.svg")} />
     <link rel="sitemap" href={url("sitemap-index.xml")} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -41,34 +55,43 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
   <body class="flex min-h-dvh flex-col">
     <a
       href="#content"
-      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:border focus:border-rule focus:bg-card focus:px-3 focus:py-2 focus:font-medium focus:shadow-md"
       >Skip to content</a
     >
     <header class="sticky top-0 z-30 border-b border-rule bg-paper/90 backdrop-blur">
-      <div class="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
-        <a href={url()} class="flex items-center gap-2.5 font-display text-lg font-bold tracking-tight">
+      <div class="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:gap-4 sm:px-6">
+        <a href={url()} class="flex shrink-0 items-center gap-2.5 font-display text-lg font-bold tracking-tight">
           <img src={url("favicon.svg")} alt="" class="size-7" width="28" height="28" />
           tablergrid
         </a>
-        <nav aria-label="Main" class="ms-auto flex items-center gap-1 text-sm">
+        <nav aria-label="Main" class="ms-auto flex items-center text-sm sm:gap-1">
           <a
-            class="rounded-md px-3 py-2 hover:bg-accent aria-[current=page]:font-semibold"
+            class="rounded-md px-2.5 py-2 hover:bg-accent aria-[current=page]:font-semibold sm:px-3"
             href={url("docs")}
             aria-current={current === "docs" ? "page" : undefined}>Docs</a
           >
-          <a class="rounded-md px-3 py-2 hover:bg-accent" href={REPO}>GitHub</a>
-          <a class="hidden rounded-md px-3 py-2 hover:bg-accent sm:block" href={NPM}>npm</a>
-          <button
-            type="button"
-            id="theme-toggle"
-            class="rounded-md px-3 py-2 hover:bg-accent"
-            aria-label="Dark theme"
-            aria-pressed="false">Dark</button
+          <a
+            class="rounded-md px-2.5 py-2 hover:bg-accent aria-[current=page]:font-semibold sm:px-3"
+            href={url("playground")}
+            aria-current={current === "playground" ? "page" : undefined}>Playground</a
           >
+          <a class="hidden rounded-md px-3 py-2 hover:bg-accent md:block" href={REPO}>GitHub</a>
+          <a class="hidden rounded-md px-3 py-2 hover:bg-accent lg:block" href={NPM}>npm</a>
         </nav>
+        <Search />
+        <button
+          type="button"
+          id="theme-toggle"
+          class="grid size-9 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-ink"
+          aria-label="Dark theme"
+          aria-pressed="false"
+        >
+          <svg class="size-5 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+          <svg class="hidden size-5 dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+        </button>
       </div>
     </header>
-    <div id="content" class="flex-1">
+    <div id="content" tabindex="-1" class="flex-1 focus:outline-none">
       <slot />
     </div>
     <footer class="border-t border-rule">
@@ -77,26 +100,56 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
       >
         <span>MIT licensed.</span>
         <a class="hover:text-foreground" href={url("docs")}>Documentation</a>
+        <a class="hover:text-foreground" href={url("playground")}>Playground</a>
         <a class="hover:text-foreground" href={REPO}>Source on GitHub</a>
         <a class="hover:text-foreground" href={NPM}>tablergrid on npm</a>
         <a class="hover:text-foreground" href="https://tabler.io/icons">Icons from Tabler</a>
       </div>
     </footer>
+    <p id="announcer" class="sr-only" aria-live="polite"></p>
     <script>
+      const root = document.documentElement;
       const button = document.getElementById("theme-toggle")!;
+      const announcer = document.getElementById("announcer")!;
       const sync = () => {
-        const dark = document.documentElement.classList.contains("dark");
-        button.textContent = dark ? "Light" : "Dark";
+        const dark = root.classList.contains("dark");
         button.setAttribute("aria-pressed", String(dark));
+        button.title = dark ? "Switch to the light theme" : "Switch to the dark theme";
+        for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'))
+          meta.content = dark ? "#0f1a30" : "#fbfcfe";
       };
       sync();
       button.addEventListener("click", () => {
-        const dark = document.documentElement.classList.toggle("dark");
+        const dark = root.classList.toggle("dark");
         try {
           localStorage.setItem("theme", dark ? "dark" : "light");
         } catch {}
         sync();
+        announcer.textContent = dark ? "Dark theme on" : "Dark theme off";
       });
+
+      // Copy buttons on code blocks (added by the Shiki transformer in shiki-transformers.mjs).
+      for (const copy of document.querySelectorAll<HTMLButtonElement>("[data-copy-code]")) {
+        copy.hidden = false;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        copy.addEventListener("click", async () => {
+          const code = copy.closest("figure")?.querySelector("pre")?.textContent ?? "";
+          try {
+            await navigator.clipboard.writeText(code);
+            copy.textContent = "Copied";
+            copy.dataset.copied = "";
+            announcer.textContent = "Copied to the clipboard";
+          } catch {
+            copy.textContent = "Couldn't copy";
+          }
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            copy.textContent = "Copy";
+            delete copy.dataset.copied;
+            announcer.textContent = "";
+          }, 1600);
+        });
+      }
     </script>
   </body>
 </html>

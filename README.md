@@ -45,14 +45,15 @@ const columns = defineColumns<Shipment>([
 <DataGrid rows={shipments} columns={columns} getRowId={(s) => s.id} />;
 ```
 
-For server-side data, pass a `dataSource` (the grid loads, caches and cancels pages itself), or pass `rows` with `rowCount` and load pages with any library through `onRequestChange`. Parse the request on your API with `gridRequestSchema` from `tablergrid/contract`. With Drizzle ORM, `gridQuery` from `tablergrid/drizzle` applies sort, filters, search and paging for you, with the same results as a client-side grid. See [Server-side data](https://kamdev-choudhary.github.io/tablergrid/docs/server-data).
+For server-side data, pass a `dataSource` (the grid loads, caches and cancels pages itself), or pass `rows` with `rowCount` and load pages with any library through `onRequestChange`. Parse the request on your API with `gridRequestSchema` from `tablergrid/zod`. With Drizzle ORM, `gridQuery` from `tablergrid/drizzle` applies sort, filters, search and paging for you, with the same results as a client-side grid. See [Server-side data](https://kamdev-choudhary.github.io/tablergrid/docs/server-data).
 
 ## Entry points
 
 | Import | Contents |
 | --- | --- |
 | `tablergrid` | `DataGrid`, `defineColumns`, `actionsColumn`, `listSource`, `encodeGridRequest`, `GridSelect` and the types |
-| `tablergrid/contract` | The request contract for your API: types, helpers and zod schemas. No React. |
+| `tablergrid/contract` | The request contract for your API: types and helpers. No dependencies, no React. |
+| `tablergrid/zod` | zod schemas that parse and check a request on your API |
 | `tablergrid/react-query` | Optional `useGridQuery` hook for TanStack Query users |
 | `tablergrid/drizzle` | Applies a grid request to a Drizzle ORM query (PostgreSQL, MySQL, SQLite) |
 | `tablergrid/icons` | The grid's icons, each a separate export |

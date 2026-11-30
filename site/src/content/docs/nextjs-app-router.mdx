@@ -1,0 +1,198 @@
+---
+title: Next.js App Router
+description: Load rows in a Server Component, render the grid in a Client Component, and serve big tables from a route handler.
+section: Recipes
+order: 1
+---
+
+The grid's components are Client Components, and your columns hold functions such as `renderCell` and `valueFormatter`, which can't be sent from the server. So the split is always the same: the server loads data, a small Client Component owns the columns and renders `<DataGrid>`.
+
+This page uses [Drizzle ORM](https://orm.drizzle.team) for the database. Any other way of loading rows works the same.
+
+## Add the styles
+
+Add the grid to your global stylesheet, which `app/layout.tsx` already imports:
+
+```css title="app/globals.css"
+@import "tailwindcss";
+@import "tablergrid/tailwind.css";
+@import "tablergrid/theme.css"; /* skip this line if your app already has shadcn tokens */
+```
+
+Without Tailwind, add `import "tablergrid/styles.css";` to `app/layout.tsx` instead. [Styling](/tablergrid/docs/styling) has the details.
+
+## A few thousand rows: load them on the server
+
+When the whole table fits comfortably in the browser, load it in the page and hand the rows to the grid. Sorting, filters, search, grouping and export then all run in the browser, with no API to write.
+
+```tsx title="app/shipments/page.tsx"
+import { desc } from "drizzle-orm";
+import { db } from "@/db";
+import { shipments } from "@/db/schema";
+import { ShipmentsGrid } from "./shipments-grid";
+
+export default async function ShipmentsPage() {
+  const rows = await db.select().from(shipments).orderBy(desc(shipments.shippedOn)).limit(5000);
+  return (
+    <main>
+      <h1>Shipments</h1>
+      <ShipmentsGrid rows={rows} />
+    </main>
+  );
+}
+```
+
+```tsx title="app/shipments/shipments-grid.tsx"
+"use client";
+
+import { DataGrid, defineColumns } from "tablergrid";
+import type { Shipment } from "@/db/schema";
+
+const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+const columns = defineColumns<Shipment>([
+  { field: "id", headerName: "Shipment", pinned: "start", width: 120 },
+  { field: "customer", headerName: "Customer" },
+  {
+    field: "status",
+    headerName: "Status",
+    type: "select",
+    options: [
+      { value: "booked", label: "Booked" },
+      { value: "in_transit", label: "In transit" },
+      { value: "delivered", label: "Delivered" },
+    ],
+  },
+  { field: "shippedOn", headerName: "Shipped", type: "date" },
+  {
+    field: "freight",
+    headerName: "Freight",
+    type: "number",
+    aggregation: "sum",
+    valueFormatter: (value) => money.format(Number(value)),
+  },
+]);
+
+export function ShipmentsGrid({ rows }: { rows: Shipment[] }) {
+  return (
+    <DataGrid
+      aria-label="Shipments"
+      rows={rows}
+      columns={columns}
+      getRowId={(s) => s.id}
+      stateKey="shipments"
+      checkboxSelection
+    />
+  );
+}
+```
+
+Here `Shipment` is the row type Drizzle infers from your table, for example `export type Shipment = typeof shipments.$inferSelect;` in the schema file. Rows travel from the server to the client as props, so keep them to plain values: strings, numbers, booleans, `null` and `Date` all work.
+
+## Bigger tables: a route handler
+
+When a table is too big to send at once, the grid loads one page at a time from an endpoint. The request carries the page, page size, sort, filters and search; `gridRequestSchema` from `tablergrid/zod` reads it from the query string and `tablergrid/drizzle` turns it into SQL.
+
+```sh
+pnpm add drizzle-orm zod
+```
+
+```ts title="app/api/shipments/route.ts"
+import { count, sql } from "drizzle-orm";
+import { gridRequestSchema } from "tablergrid/zod";
+import {
+  GRID_COUNT_LIMIT,
+  gridQuery,
+  GridQueryError,
+  toGridPage,
+  type DrizzleGridColumn,
+} from "tablergrid/drizzle";
+import { db } from "@/db";
+import { shipments } from "@/db/schema";
+
+// Grid field → database column. Only these can be sorted, filtered or searched.
+const columns = {
+  id: { column: shipments.id, type: "text", notNull: true },
+  customer: { column: shipments.customer, type: "text" },
+  status: { column: shipments.status, type: "select" },
+  shippedOn: { column: shipments.shippedOn, type: "date" },
+  freight: { column: shipments.freight, type: "number" },
+} satisfies Record<string, DrizzleGridColumn>;
+
+export async function GET(req: Request) {
+  const parsed = gridRequestSchema.safeParse(Object.fromEntries(new URL(req.url).searchParams));
+  if (!parsed.success) return Response.json({ message: "Invalid grid request." }, { status: 400 });
+
+  try {
+    const q = gridQuery(parsed.data, {
+      columns,
+      defaultSort: [{ field: "shippedOn", desc: true }],
+      tieBreaker: shipments.id,
+    });
+
+    const rows = await db
+      .select()
+      .from(shipments)
+      .where(q.where)
+      .orderBy(...q.orderBy)
+      .limit(q.limit)
+      .offset(q.offset);
+
+    // Count at most GRID_COUNT_LIMIT + 1 matches, so a huge table stays fast.
+    const matches = db
+      .select({ one: sql`1` })
+      .from(shipments)
+      .where(q.where)
+      .limit(GRID_COUNT_LIMIT + 1)
+      .as("matches");
+    const [result] = await db.select({ total: count() }).from(matches);
+
+    return Response.json(toGridPage(rows, result?.total ?? 0));
+  } catch (error) {
+    if (error instanceof GridQueryError) {
+      return Response.json({ message: error.message }, { status: error.status });
+    }
+    throw error;
+  }
+}
+```
+
+The Client Component points a `dataSource` at it. The grid caches pages, cancels requests nobody needs any more and shows an error with **Try again** if the endpoint fails, so there is nothing else to wire up:
+
+```tsx title="app/shipments/shipments-grid.tsx"
+"use client";
+
+import { DataGrid, encodeGridRequest, type GridServerSource } from "tablergrid";
+import type { Shipment } from "@/db/schema";
+import { columns } from "./columns";
+
+const source: GridServerSource<Shipment> = {
+  fetchRows: async (request, signal) => {
+    const params = new URLSearchParams(encodeGridRequest(request));
+    const res = await fetch(`/api/shipments?${params}`, { signal });
+    if (!res.ok) throw new Error("Couldn't load shipments.");
+    return res.json();
+  },
+};
+
+export function ShipmentsGrid() {
+  return (
+    <DataGrid
+      aria-label="Shipments"
+      dataSource={source}
+      columns={columns}
+      getRowId={(s) => s.id}
+      stateKey="shipments"
+      paginationMode="infinite"
+    />
+  );
+}
+```
+
+The page itself no longer loads rows: it renders `<ShipmentsGrid />`. Use the same field names in the grid's columns and in the route's column map. A server grid has no grouping or totals row, because only one page is in the browser; [Server-side data](/tablergrid/docs/server-data#what-changes-on-a-server-grid) lists what else changes.
+
+## Things to know
+
+- `defineColumns`, `encodeGridRequest`, and everything in `tablergrid/contract` and `tablergrid/zod`, carry no `"use client"`, so a route handler or Server Component can import them. Columns that only use plain options (no functions) can live in a shared file.
+- `stateKey` turns on saved views, which are kept in the browser's local storage. Add `syncUrl` to keep the grid's state in the address bar as well, so a filtered list can be shared as a link.
+- To refresh a `dataSource` grid after a [Server Action](https://nextjs.org/docs/app/building-your-application/data-fetching/server-actions-and-mutations) changes data, give the source a `key` and change it, for example a counter in state.

@@ -159,7 +159,7 @@ function isFilterValue(v: unknown): v is GridFilterValue {
 
 /**
  * Checks untrusted JSON (a URL, a saved view) against the filter model, the same rules as
- * `gridFilterModelSchema` in `tablergrid/contract` but without zod, so the browser bundle
+ * `gridFilterModelSchema` in `tablergrid/zod` but without zod, so the browser bundle
  * stays small. Returns null when it doesn't match.
  */
 export function parseFilterModel(input: unknown): GridFilterModel | null {

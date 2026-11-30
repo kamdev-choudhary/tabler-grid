@@ -5,7 +5,7 @@
 import { useCallback, useState } from "react";
 import type { GridSavedView, GridState } from "../types/grid.ts";
 
-const storageKey = (stateKey: string) => `cabgrade.grid.${stateKey}.views`;
+const storageKey = (stateKey: string) => `tablergrid.${stateKey}.views`;
 
 function load(stateKey: string): GridSavedView[] {
   try {

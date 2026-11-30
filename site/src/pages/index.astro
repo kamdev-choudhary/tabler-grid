@@ -4,6 +4,7 @@ import CopyCommand from "../components/CopyCommand.astro";
 import ShipmentsDemo from "../components/demos/ShipmentsDemo.tsx";
 import Base from "../layouts/Base.astro";
 import { url } from "../lib.ts";
+import { codeFrame, contrastFix } from "../shiki-transformers.mjs";
 
 const FEATURES: [string, string, string][] = [
   ["Data", "All rows in memory, server pages, or infinite scroll.", "docs/server-data"],
@@ -28,6 +29,30 @@ const columns = defineColumns<Shipment>([
 ]);
 
 <DataGrid rows={shipments} columns={columns} getRowId={(s) => s.id} />;`;
+
+const DATA_WAYS: { title: string; text: string; code: string; href: string; link: string }[] = [
+  {
+    title: "Rows you already have",
+    text: "Pass every row. Sorting, filters, search, grouping, totals and export all run in the browser.",
+    code: "<DataGrid rows={rows} … />",
+    href: "docs/client-data",
+    link: "Client-side data",
+  },
+  {
+    title: "A fetch function",
+    text: "Give the grid one function that loads a page. It caches pages, cancels stale requests and scrolls forever if you like.",
+    code: "<DataGrid dataSource={{ fetchRows }} … />",
+    href: "docs/server-data",
+    link: "Server-side data",
+  },
+  {
+    title: "Your own data library",
+    text: "Load pages with TanStack Query, SWR or a store, and pass them in. The grid tells you what to load next.",
+    code: "<DataGrid rows={page} rowCount={total} onRequestChange={load} … />",
+    href: "docs/tanstack-query",
+    link: "TanStack Query and SWR recipes",
+  },
+];
 ---
 
 <Base
@@ -55,6 +80,11 @@ const columns = defineColumns<Shipment>([
             href={url("docs/installation")}
             class="inline-flex h-11 items-center rounded-lg bg-ink px-5 text-sm font-semibold text-paper hover:opacity-90"
             >Read the docs</a
+          >
+          <a
+            href={url("playground")}
+            class="inline-flex h-11 items-center rounded-lg px-3 text-sm font-semibold text-ink underline underline-offset-3 hover:text-cobalt"
+            >Try the playground</a
           >
         </div>
       </div>
@@ -89,6 +119,42 @@ const columns = defineColumns<Shipment>([
       </dl>
     </section>
 
+    <section aria-labelledby="data" class="border-t border-rule">
+      <div class="mx-auto max-w-7xl px-4 py-24 sm:px-6">
+        <h2 id="data" class="font-display text-4xl font-bold tracking-tight">Three ways to load data</h2>
+        <p class="mt-4 max-w-2xl text-muted-foreground">
+          The grid doesn't need a data library or a provider. Start with the rows you have, and switch when a
+          table outgrows the browser. Columns stay the same.
+        </p>
+        <ol class="mt-10 grid gap-x-10 gap-y-10 md:grid-cols-3">
+          {
+            DATA_WAYS.map((way, i) => (
+              <li class="flex min-w-0 flex-col border-t-2 border-ink pt-5">
+                <h3 class="font-display text-xl font-bold">
+                  <span aria-hidden="true" class="me-2 text-cobalt tabular-nums">{i + 1}.</span>
+                  {way.title}
+                </h3>
+                <p class="mt-2 text-muted-foreground">{way.text}</p>
+                <code class="mt-4 block overflow-x-auto rounded-md bg-code px-3 py-2 font-mono text-[0.8rem] whitespace-nowrap">
+                  {way.code}
+                </code>
+                <a class="mt-4 text-sm font-medium text-cobalt underline underline-offset-3" href={url(way.href)}>
+                  {way.link}
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+        <p class="mt-14 max-w-2xl border-s-[3px] border-amber ps-4 text-muted-foreground">
+          <strong class="font-semibold text-ink">In your people's language.</strong>{" "}
+          Every word the grid shows or reads out comes from one object. Pass the ones you want to change with{" "}
+          <code class="font-mono text-[0.85em]">localeText</code>; numbers and dates already follow the viewer's
+          locale.{" "}
+          <a class="font-medium text-cobalt underline underline-offset-3" href={url("docs/translations")}>Translations</a>
+        </p>
+      </div>
+    </section>
+
     <section aria-labelledby="usage" class="border-t border-rule">
       <div
         class="mx-auto grid max-w-7xl gap-10 px-4 py-24 sm:px-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]"
@@ -105,7 +171,14 @@ const columns = defineColumns<Shipment>([
             >
           </p>
         </div>
-        <Code code={usage} lang="tsx" themes={{ light: "github-light", dark: "github-dark-dimmed" }} defaultColor={false} />
+        <Code
+          code={usage}
+          lang="tsx"
+          meta='title="shipments.tsx"'
+          themes={{ light: "github-light", dark: "github-dark-dimmed" }}
+          defaultColor={false}
+          transformers={[codeFrame(), contrastFix()]}
+        />
       </div>
     </section>
 

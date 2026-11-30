@@ -21,6 +21,10 @@
       "types": "./dist/contract.d.ts",
       "default": "./dist/contract.js"
     },
+    "./zod": {
+      "types": "./dist/zod.d.ts",
+      "default": "./dist/zod.js"
+    },
     "./drizzle": {
       "types": "./dist/drizzle.d.ts",
       "default": "./dist/drizzle.js"
@@ -53,7 +57,7 @@
   ],
   "scripts": {
     "build": "tsdown && pnpm build:css",
-    "build:css": "tailwindcss -i src/styles/standalone.css -o dist/styles.css --minify",
+    "build:css": "tailwindcss -i src/styles/standalone.css -o dist/styles.raw.css && node scripts/scope-css.mjs dist/styles.raw.css dist/styles.css && rm dist/styles.raw.css",
     "dev": "tsdown --watch",
     "typecheck": "tsc --noEmit",
     "site:dev": "pnpm --filter tablergrid-site dev",
@@ -78,10 +82,11 @@
   },
   "peerDependencies": {
     "@tanstack/react-query": "^5.0.0",
-    "react": ">=19",
-    "react-dom": ">=19",
-    "zod": "^4.6.7",
-    "drizzle-orm": ">=0.36"
+    "@types/react": "^19.0.0",
+    "drizzle-orm": ">=0.36.0 <1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zod": "^4.0.0"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
@@ -97,6 +102,8 @@
     "@types/react-dom": "^19.3.0",
     "drizzle-orm": "^0.45.4",
     "jsdom": "^31.0.1",
+    "lightningcss": "^1.33.0",
+    "postcss": "^8.5.34",
     "publint": "^0.3.25",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -120,7 +127,7 @@
   "types": "./dist/index.d.ts",
   "packageManager": "pnpm@12.18.0",
   "engines": {
-    "node": ">=20"
+    "node": ">=20.19"
   },
   "peerDependenciesMeta": {
     "zod": {
@@ -130,6 +137,9 @@
       "optional": true
     },
     "@tanstack/react-query": {
+      "optional": true
+    },
+    "@types/react": {
       "optional": true
     }
   },
@@ -169,10 +179,7 @@
       "name": "contract, without zod",
       "path": "dist/contract.js",
       "import": "{ matchesFilterModel, parseFilterModel }",
-      "limit": "1.5 kB",
-      "ignore": [
-        "zod"
-      ]
+      "limit": "1.5 kB"
     },
     {
       "name": "one icon",

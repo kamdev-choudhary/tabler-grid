@@ -14,11 +14,14 @@ export default new Map([
 ["src/content/docs/installation.mdx", () => import("astro:content-layer-deferred-module?astro%3Acontent-layer-deferred-module=&fileName=src%2Fcontent%2Fdocs%2Finstallation.mdx&astroContentModuleFlag=true")],
 ["src/content/docs/introduction.mdx", () => import("astro:content-layer-deferred-module?astro%3Acontent-layer-deferred-module=&fileName=src%2Fcontent%2Fdocs%2Fintroduction.mdx&astroContentModuleFlag=true")],
 ["src/content/docs/keyboard.mdx", () => import("astro:content-layer-deferred-module?astro%3Acontent-layer-deferred-module=&fileName=src%2Fcontent%2Fdocs%2Fkeyboard.mdx&astroContentModuleFlag=true")],
+["src/content/docs/nextjs-app-router.mdx", () => import("astro:content-layer-deferred-module?astro%3Acontent-layer-deferred-module=&fileName=src%2Fcontent%2Fdocs%2Fnextjs-app-router.mdx&astroContentModuleFlag=true")],
 ["src/content/docs/row-actions-and-icons.mdx", () => import("astro:content-layer-deferred-module?astro%3Acontent-layer-deferred-module=&fileName=src%2Fcontent%2Fdocs%2Frow-actions-and-icons.mdx&astroContentModuleFlag=true")],
 ["src/content/docs/saved-views-and-url.mdx", () => import("astro:content-layer-deferred-module?astro%3Acontent-layer-deferred-module=&fileName=src%2Fcontent%2Fdocs%2Fsaved-views-and-url.mdx&astroContentModuleFlag=true")],
 ["src/content/docs/selection.mdx", () => import("astro:content-layer-deferred-module?astro%3Acontent-layer-deferred-module=&fileName=src%2Fcontent%2Fdocs%2Fselection.mdx&astroContentModuleFlag=true")],
 ["src/content/docs/server-data.mdx", () => import("astro:content-layer-deferred-module?astro%3Acontent-layer-deferred-module=&fileName=src%2Fcontent%2Fdocs%2Fserver-data.mdx&astroContentModuleFlag=true")],
 ["src/content/docs/sorting-filtering-search.mdx", () => import("astro:content-layer-deferred-module?astro%3Acontent-layer-deferred-module=&fileName=src%2Fcontent%2Fdocs%2Fsorting-filtering-search.mdx&astroContentModuleFlag=true")],
 ["src/content/docs/styling.mdx", () => import("astro:content-layer-deferred-module?astro%3Acontent-layer-deferred-module=&fileName=src%2Fcontent%2Fdocs%2Fstyling.mdx&astroContentModuleFlag=true")],
+["src/content/docs/swr.mdx", () => import("astro:content-layer-deferred-module?astro%3Acontent-layer-deferred-module=&fileName=src%2Fcontent%2Fdocs%2Fswr.mdx&astroContentModuleFlag=true")],
+["src/content/docs/tanstack-query.mdx", () => import("astro:content-layer-deferred-module?astro%3Acontent-layer-deferred-module=&fileName=src%2Fcontent%2Fdocs%2Ftanstack-query.mdx&astroContentModuleFlag=true")],
 ["src/content/docs/translations.mdx", () => import("astro:content-layer-deferred-module?astro%3Acontent-layer-deferred-module=&fileName=src%2Fcontent%2Fdocs%2Ftranslations.mdx&astroContentModuleFlag=true")]]);
 		

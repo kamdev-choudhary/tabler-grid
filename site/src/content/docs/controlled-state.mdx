@@ -17,10 +17,10 @@ Keys you leave out of `state` stay with the grid, so you only control what you n
 ## Controlling the sort
 
 ```tsx
-import { DataGrid, type GridSortItem } from "tablergrid";
+import { DataGrid, type GridSortingItem } from "tablergrid";
 
 function Shipments({ rows }: { rows: Shipment[] }) {
-  const [sorting, setSorting] = useState<GridSortItem[]>([{ id: "shippedOn", desc: true }]);
+  const [sorting, setSorting] = useState<GridSortingItem[]>([{ id: "shippedOn", desc: true }]);
   return (
     <DataGrid
       rows={rows}

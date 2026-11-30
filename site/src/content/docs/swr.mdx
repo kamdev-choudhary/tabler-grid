@@ -1,0 +1,111 @@
+---
+title: SWR
+description: Load server pages with SWR by passing rows and rowCount, and load what the grid asks for.
+section: Recipes
+order: 3
+---
+
+The grid works with any data library. With [SWR](https://swr.vercel.app), you keep the grid's current request in state, use it as the SWR key, and pass the answer back as `rows` and `rowCount`.
+
+```sh
+pnpm add swr
+```
+
+## Load pages
+
+```tsx title="shipments-grid.tsx"
+import { useState } from "react";
+import useSWR from "swr";
+import { DataGrid, defineColumns, encodeGridRequest, type GridPage, type GridRequest } from "tablergrid";
+
+type Shipment = { id: string; customer: string; status: string; freight: number };
+
+const columns = defineColumns<Shipment>([
+  { field: "id", headerName: "Shipment", pinned: "start" },
+  { field: "customer", headerName: "Customer" },
+  { field: "status", headerName: "Status" },
+  { field: "freight", headerName: "Freight", type: "number" },
+]);
+
+async function loadShipments([, request]: readonly [string, GridRequest]) {
+  const params = new URLSearchParams(encodeGridRequest(request));
+  const res = await fetch(`/api/shipments?${params}`);
+  if (!res.ok) throw new Error("Couldn't load shipments.");
+  return (await res.json()) as GridPage<Shipment>;
+}
+
+export function ShipmentsGrid() {
+  // The grid reports what it needs through onRequestChange, right after its first render.
+  const [request, setRequest] = useState<GridRequest | null>(null);
+  const { data, error, isLoading, mutate } = useSWR(
+    request ? (["shipments", request] as const) : null,
+    loadShipments,
+    { keepPreviousData: true },
+  );
+
+  return (
+    <DataGrid
+      aria-label="Shipments"
+      rows={data?.rows ?? []}
+      rowCount={data?.rowCount ?? 0}
+      rowCountCapped={data?.rowCountCapped}
+      loading={request === null || isLoading}
+      error={error}
+      onRequestChange={setRequest}
+      onRefresh={() => mutate()}
+      columns={columns}
+      getRowId={(s) => s.id}
+    />
+  );
+}
+```
+
+How the pieces fit:
+
+- Passing `rowCount` tells the grid the rows are already one page from your server. It shows them as they are and calls `onRequestChange` whenever people change the page, sort, filters or search.
+- SWR compares keys by value, so each request is its own cache entry and going back a page is instant.
+- `keepPreviousData` keeps the current rows on screen while the next page loads. The grid shows a spinner over them while `loading` is true, and skeleton rows when there are none yet.
+- `onRefresh` adds a refresh button to the toolbar and makes **Try again** work after an error. It spins until the promise from `mutate()` settles.
+
+## Refresh after a change
+
+Call the `mutate` from `useSWR` to load the current page again, for example after an edit:
+
+```tsx
+<DataGrid
+  {...rest}
+  onCellEdit={async ({ row, field, value }) => {
+    const res = await fetch(`/api/shipments/${row.id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ [field]: value }),
+    });
+    if (!res.ok) throw new Error("Couldn't save.");
+    await mutate();
+  }}
+/>
+```
+
+If `onCellEdit` throws, the grid shows the error on the cell and puts the old value back.
+
+To refresh every cached page from elsewhere in your app, use SWR's global `mutate` with a filter on the key:
+
+```ts
+import { mutate } from "swr";
+
+mutate((key) => Array.isArray(key) && key[0] === "shipments");
+```
+
+## Infinite scroll
+
+With `rows` and `rowCount`, infinite scroll means passing every row loaded so far and loading the next page when asked. That's easiest with a `dataSource`, which does it for you, and the `loadShipments` function above needs only a small change:
+
+```tsx
+<DataGrid
+  dataSource={{ fetchRows: (request) => loadShipments(["shipments", request]) }}
+  paginationMode="infinite"
+  columns={columns}
+  getRowId={(s) => s.id}
+/>
+```
+
+The grid then caches pages itself, so SWR isn't involved for this grid. [Server-side data](/tablergrid/docs/server-data) covers both approaches in full.

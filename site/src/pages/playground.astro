@@ -1,0 +1,23 @@
+---
+import Playground from "../components/Playground.tsx";
+import Base from "../layouts/Base.astro";
+import { url } from "../lib.ts";
+---
+
+<Base
+  title="Playground · tablergrid"
+  description="Try tablergrid's props on a live grid of 10,000 shipments and copy the code for the setup you like."
+  current="playground"
+>
+  <main class="mx-auto max-w-7xl px-4 pt-10 pb-24 sm:px-6">
+    <h1 class="font-display text-4xl font-extrabold tracking-[-0.025em] sm:text-5xl">Playground</h1>
+    <p class="mt-3 max-w-2xl text-lg text-muted-foreground">
+      Change the options and the grid follows. The code under the grid shows the props for what you've
+      picked, ready to copy. Every prop is described in the
+      <a class="text-cobalt underline underline-offset-3" href={url("docs/datagrid-props")}>props reference</a>.
+    </p>
+    <div class="mt-10" style="min-height:900px">
+      <Playground client:only="react" />
+    </div>
+  </main>
+</Base>

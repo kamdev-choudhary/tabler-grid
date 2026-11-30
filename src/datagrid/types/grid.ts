@@ -8,14 +8,15 @@ export type GridDensity = "compact" | "standard" | "comfortable";
 /** "pages" shows page controls; "infinite" loads more rows as you scroll. */
 export type GridPaginationMode = "pages" | "infinite";
 
-export type GridSortItem = { id: string; desc: boolean };
+/** One column of the grid's sort, by column id (the field). The request sent to a server uses `GridSortItem` (`{ field, desc }`) from `tablergrid/contract`. */
+export type GridSortingItem = { id: string; desc: boolean };
 
 /**
  * Everything a person can change about how the grid looks. Kept in the URL (`syncUrl`) and in
  * saved views, so it is plain JSON.
  */
 export interface GridState {
-  sorting: GridSortItem[];
+  sorting: GridSortingItem[];
   filters: GridFilterModel;
   search: string;
   columnVisibility: Record<string, boolean>;

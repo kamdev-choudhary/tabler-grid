@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { DataGrid, defineColumns, type GridSortItem, type GridState } from "../src/index.ts";
+import { DataGrid, defineColumns, type GridSortingItem, type GridState } from "../src/index.ts";
 
 type Row = { id: string; name: string; weight: number };
 const ROWS: Row[] = [
@@ -54,7 +54,7 @@ describe("controlled state", () => {
 
   it("sorts once the app passes the new state back", async () => {
     function App() {
-      const [sorting, setSorting] = useState<GridSortItem[]>([]);
+      const [sorting, setSorting] = useState<GridSortingItem[]>([]);
       return (
         <>
           <output data-testid="sorting">{JSON.stringify(sorting)}</output>

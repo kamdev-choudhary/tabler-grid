@@ -66,7 +66,7 @@
 
 /* Bare `border` and focus outlines take the theme's colors inside the grid and its popups. */
 @layer base {
-  :where([data-tablergrid], [data-tablergrid] *, [data-slot], [data-slot] *) {
+  :where([data-tablergrid], [data-tablergrid] *) {
     border-color: var(--color-border);
     outline-color: color-mix(in oklab, var(--color-ring) 50%, transparent);
   }

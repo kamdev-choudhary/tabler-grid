@@ -1,5 +1,5 @@
 /**
- * The data grid for platform apps. See README.md.
+ * tablergrid: a React data grid. See README.md.
  *
  *   import { DataGrid, defineColumns } from "tablergrid";
  */
@@ -27,7 +27,7 @@ export type {
   GridSavedView,
   GridSelection,
   GridServerSource,
-  GridSortItem,
+  GridSortingItem,
   GridState,
 } from "./types/grid.ts";
 
@@ -35,10 +35,14 @@ export type {
 export {
   EMPTY_FILTER_MODEL,
   encodeGridRequest,
+  type GridColumnType,
   type GridFilterItem,
   type GridFilterModel,
+  type GridFilterOperator,
+  type GridFilterValue,
   type GridPage,
   type GridRequest,
+  type GridSortItem,
 } from "./contract.ts";
 
 // Simple list endpoints (page/perPage/q/sort/dir + single-value filters).

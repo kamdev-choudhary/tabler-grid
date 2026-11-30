@@ -1,6 +1,7 @@
 ---
 import type { MarkdownHeading } from "astro";
 import { getCollection, type CollectionEntry } from "astro:content";
+import DocsNav from "../components/DocsNav.astro";
 import { docHref, REPO } from "../lib.ts";
 import Base from "./Base.astro";
 
@@ -10,7 +11,7 @@ interface Props {
 }
 const { entry, headings } = Astro.props;
 
-const SECTIONS = ["Getting started", "Guides", "Reference"] as const;
+const SECTIONS = ["Getting started", "Guides", "Recipes", "Reference"] as const;
 const all = (await getCollection("docs")).sort(
   (a, b) =>
     SECTIONS.indexOf(a.data.section) - SECTIONS.indexOf(b.data.section) ||
@@ -23,49 +24,77 @@ const toc = headings.filter((h) => h.depth === 2);
 ---
 
 <Base title={`${entry.data.title} · tablergrid`} description={entry.data.description} current="docs">
+  <div class="sticky top-16 z-20 border-b border-rule bg-paper/95 backdrop-blur lg:hidden">
+    <div class="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2 sm:px-6">
+      <button
+        type="button"
+        data-nav-open
+        aria-haspopup="dialog"
+        aria-controls="docs-nav-sheet"
+        class="flex min-w-0 items-center gap-2 rounded-md py-1.5 pe-2 text-sm font-medium hover:text-cobalt"
+      >
+        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>
+        <span class="sr-only">Open the docs menu. Current page:</span>
+        <span class="truncate">{entry.data.section} <span aria-hidden="true" class="text-muted-foreground">/</span> {entry.data.title}</span>
+      </button>
+    </div>
+  </div>
+
+  <dialog id="docs-nav-sheet" class="nav-sheet" aria-label="Documentation">
+    <div class="flex h-16 items-center justify-between border-b border-rule px-4">
+      <span class="font-display text-lg font-bold">Docs</span>
+      <button
+        type="button"
+        data-nav-close
+        class="grid size-9 place-items-center rounded-md hover:bg-accent"
+        aria-label="Close the docs menu"
+      >
+        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+      </button>
+    </div>
+    <nav aria-label="Documentation" class="min-h-0 flex-1 overflow-y-auto px-4 py-6">
+      <DocsNav sections={SECTIONS} docs={all} currentId={entry.id} />
+    </nav>
+  </dialog>
+
   <div class="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)_12rem]">
-    <nav aria-label="Documentation" class="lg:sticky lg:top-16 lg:h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:py-10">
-      <details class="group mt-6 rounded-lg border border-rule lg:mt-0 lg:border-0" open>
-        <summary
-          class="flex cursor-pointer list-none items-center justify-between px-4 py-3 font-medium lg:hidden"
-        >
-          {entry.data.title}
-          <span class="text-muted-foreground group-open:rotate-180" aria-hidden="true">▾</span>
-        </summary>
-        <div class="space-y-7 px-4 pb-4 lg:px-0 lg:pb-0">
-          {
-            SECTIONS.map((section) => (
-              <div>
-                <p class="mb-2 text-sm font-semibold">{section}</p>
-                <ul class="space-y-0.5 border-s border-rule">
-                  {all
-                    .filter((d) => d.data.section === section)
-                    .map((d) => (
-                      <li>
-                        <a
-                          href={docHref(d.id)}
-                          aria-current={d.id === entry.id ? "page" : undefined}
-                          class="-ms-px block border-s border-transparent py-1 ps-3 text-sm text-muted-foreground hover:border-ink hover:text-foreground aria-[current=page]:border-cobalt aria-[current=page]:font-medium aria-[current=page]:text-cobalt"
-                        >
-                          {d.data.title}
-                        </a>
-                      </li>
-                    ))}
-                </ul>
-              </div>
-            ))
-          }
-        </div>
-      </details>
+    <nav
+      aria-label="Documentation"
+      class="hidden lg:sticky lg:top-16 lg:block lg:h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:py-10"
+    >
+      <DocsNav sections={SECTIONS} docs={all} currentId={entry.id} />
     </nav>
 
-    <main class="min-w-0 pt-6 pb-24 lg:pt-10">
-      <h1 class="font-display text-4xl font-extrabold tracking-[-0.025em] sm:text-5xl">{entry.data.title}</h1>
-      <p class="mt-3 max-w-2xl text-lg text-muted-foreground">{entry.data.description}</p>
-      <article class="prose mt-10">
-        <slot />
-      </article>
-      <nav aria-label="Pagination" class="mt-16 grid gap-4 border-t border-rule pt-8 sm:grid-cols-2">
+    <main class="min-w-0 pt-8 pb-24 lg:pt-10">
+      <div data-pagefind-body>
+        <h1 class="font-display text-4xl font-extrabold tracking-[-0.025em] text-balance sm:text-5xl">
+          {entry.data.title}
+        </h1>
+        <p class="mt-3 max-w-2xl text-lg text-muted-foreground">{entry.data.description}</p>
+        {
+          toc.length > 1 && (
+            <details class="group mt-8 max-w-[46rem] rounded-lg border border-rule xl:hidden" data-pagefind-ignore>
+              <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
+                On this page
+                <svg class="size-4 text-muted-foreground group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+              </summary>
+              <ul class="space-y-1 border-t border-rule px-4 py-3 text-sm">
+                {toc.map((h) => (
+                  <li>
+                    <a href={`#${h.slug}`} class="block py-1 text-muted-foreground hover:text-foreground" data-toc-link>
+                      {h.text}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )
+        }
+        <article class="prose mt-10">
+          <slot />
+        </article>
+      </div>
+      <nav aria-label="Previous and next pages" class="mt-16 grid gap-4 border-t border-rule pt-8 sm:grid-cols-2">
         {
           prev && (
             <a href={docHref(prev.id)} class="rounded-lg border border-rule p-4 hover:border-cobalt">
@@ -113,3 +142,24 @@ const toc = headings.filter((h) => h.depth === 2);
     }
   </div>
 </Base>
+
+<script>
+  const sheet = document.getElementById("docs-nav-sheet") as HTMLDialogElement;
+  const opener = document.querySelector<HTMLButtonElement>("[data-nav-open]")!;
+  opener.addEventListener("click", () => {
+    sheet.showModal();
+    sheet.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: "center" });
+  });
+  sheet.querySelector("[data-nav-close]")!.addEventListener("click", () => sheet.close());
+  // Clicks on the backdrop land on the dialog itself; any link closes it before navigating.
+  sheet.addEventListener("click", (event) => {
+    if (event.target === sheet || (event.target as Element).closest("a")) sheet.close();
+  });
+  // Closed again when the page comes back from the back/forward cache, or grows to desktop width.
+  addEventListener("pageshow", () => sheet.open && sheet.close());
+  matchMedia("(min-width: 64rem)").addEventListener("change", (e) => e.matches && sheet.close());
+
+  // The mobile "On this page" list folds up after a jump.
+  for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-toc-link]"))
+    link.addEventListener("click", () => link.closest("details")?.removeAttribute("open"));
+</script>

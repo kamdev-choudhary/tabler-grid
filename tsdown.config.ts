@@ -4,6 +4,7 @@ export default defineConfig({
   entry: {
     index: "src/index.ts",
     contract: "src/contract.ts",
+    zod: "src/zod.ts",
     drizzle: "src/drizzle.ts",
     "react-query": "src/react-query.ts",
     "icons/index": "src/icons/index.ts",

@@ -1,0 +1,36 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { docHref } from "../lib.ts";
+
+interface Props {
+  sections: readonly string[];
+  docs: CollectionEntry<"docs">[];
+  currentId: string;
+}
+const { sections, docs, currentId } = Astro.props;
+---
+
+<div class="space-y-7">
+  {
+    sections.map((section) => (
+      <div>
+        <p class="mb-2 text-sm font-semibold">{section}</p>
+        <ul class="space-y-0.5 border-s border-rule">
+          {docs
+            .filter((d) => d.data.section === section)
+            .map((d) => (
+              <li>
+                <a
+                  href={docHref(d.id)}
+                  aria-current={d.id === currentId ? "page" : undefined}
+                  class="-ms-px block border-s border-transparent py-1.5 ps-3 text-sm text-muted-foreground hover:border-ink hover:text-foreground aria-[current=page]:border-cobalt aria-[current=page]:font-medium aria-[current=page]:text-cobalt lg:py-1"
+                >
+                  {d.data.title}
+                </a>
+              </li>
+            ))}
+        </ul>
+      </div>
+    ))
+  }
+</div>

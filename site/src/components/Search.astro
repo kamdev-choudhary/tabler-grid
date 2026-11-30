@@ -1,0 +1,166 @@
+---
+/**
+ * Docs search, powered by Pagefind. The index is built after `astro build` (see package.json)
+ * from the docs article only (`data-pagefind-body` in Docs.astro), so it isn't there in dev.
+ */
+---
+
+<button
+  type="button"
+  data-search-open
+  class="flex h-9 shrink-0 items-center gap-2 rounded-md border-rule text-sm text-muted-foreground hover:border-cobalt hover:text-ink max-sm:w-9 max-sm:justify-center sm:w-52 sm:border sm:bg-card sm:px-3"
+  aria-haspopup="dialog"
+  aria-keyshortcuts="/ Control+K Meta+K"
+>
+  <svg class="size-[1.125rem] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+  <span class="max-sm:sr-only">Search docs</span>
+  <kbd class="ms-auto hidden rounded border border-rule px-1.5 font-mono text-xs sm:inline" aria-hidden="true">/</kbd>
+</button>
+
+<dialog
+  id="search-dialog"
+  aria-labelledby="search-title"
+  class="search-dialog m-0 mx-auto mt-[8vh] w-[min(40rem,calc(100vw-2rem))] max-w-none rounded-xl border border-rule bg-card p-0 text-ink shadow-2xl"
+>
+  <h2 id="search-title" class="sr-only">Search the documentation</h2>
+  <form method="dialog" role="search" class="flex items-center gap-3 border-b border-rule px-4" data-search-form>
+    <svg class="size-5 shrink-0 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+    <label for="search-input" class="sr-only">Search docs</label>
+    <input
+      id="search-input"
+      type="search"
+      autocomplete="off"
+      spellcheck="false"
+      placeholder="Search docs: filters, export, useGridQuery…"
+      class="h-14 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+      aria-describedby="search-status"
+    />
+    <button
+      type="button"
+      data-search-close
+      class="rounded-md border border-rule px-2 py-1 text-xs text-muted-foreground hover:text-ink">Esc</button
+    >
+  </form>
+  <p id="search-status" class="px-4 pt-3 text-sm text-muted-foreground" aria-live="polite"></p>
+  <ul id="search-results" class="max-h-[60vh] overflow-y-auto px-2 pt-1 pb-2"></ul>
+</dialog>
+
+<script>
+  type PagefindResult = {
+    url: string;
+    meta: { title?: string };
+    excerpt: string;
+    sub_results?: { title: string; url: string; excerpt: string }[];
+  };
+  type Pagefind = {
+    options: (o: Record<string, unknown>) => Promise<void>;
+    debouncedSearch: (
+      q: string,
+      o?: unknown,
+      ms?: number,
+    ) => Promise<{ results: { data: () => Promise<PagefindResult> }[] } | null>;
+  };
+
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  const dialog = document.getElementById("search-dialog") as HTMLDialogElement;
+  const input = document.getElementById("search-input") as HTMLInputElement;
+  const status = document.getElementById("search-status")!;
+  const list = document.getElementById("search-results")!;
+  let pagefind: Promise<Pagefind | null> | undefined;
+
+  function load() {
+    pagefind ??= import(/* @vite-ignore */ `${base}/pagefind/pagefind.js`)
+      .then(async (module: Pagefind) => {
+        await module.options({ baseUrl: `${base}/`, excerptLength: 18 });
+        return module;
+      })
+      .catch(() => null);
+    return pagefind;
+  }
+
+  function open() {
+    if (dialog.open) return;
+    dialog.showModal();
+    input.select();
+    void load();
+  }
+
+  for (const button of document.querySelectorAll("[data-search-open]")) button.addEventListener("click", open);
+  dialog.querySelector("[data-search-close]")!.addEventListener("click", () => dialog.close());
+  // A click on the backdrop lands on the dialog itself.
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.querySelector("[data-search-form]")!.addEventListener("submit", (event) => {
+    event.preventDefault();
+    list.querySelector<HTMLAnchorElement>("a")?.click();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    const target = event.target as HTMLElement;
+    const typing = target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
+    if ((event.key === "k" || event.key === "K") && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault();
+      if (dialog.open) dialog.close();
+      else open();
+    } else if (event.key === "/" && !typing && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      event.preventDefault();
+      open();
+    }
+  });
+
+  // Arrow keys move between the input and the results.
+  dialog.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    const links = [...list.querySelectorAll<HTMLAnchorElement>("a")];
+    if (!links.length) return;
+    event.preventDefault();
+    const index = links.indexOf(document.activeElement as HTMLAnchorElement);
+    const next = event.key === "ArrowDown" ? index + 1 : index - 1;
+    if (next < 0) input.focus();
+    else links[Math.min(next, links.length - 1)]!.focus();
+  });
+
+  const escapeHtml = (text: string) =>
+    text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+  function render(results: PagefindResult[], query: string) {
+    list.replaceChildren();
+    if (!query) {
+      status.textContent = "";
+      return;
+    }
+    status.textContent = results.length
+      ? `${results.length} ${results.length === 1 ? "page" : "pages"} found`
+      : `Nothing found for "${query}". Try a prop name, such as checkboxSelection.`;
+    for (const result of results) {
+      const sub = result.sub_results?.find((s) => s.url !== result.url) ?? result.sub_results?.[0];
+      const href = sub?.url ?? result.url;
+      const heading = sub && sub.title !== result.meta.title ? sub.title : "";
+      const li = document.createElement("li");
+      // Excerpts come from our own pages and only carry <mark> tags.
+      li.innerHTML = `<a href="${escapeHtml(href)}" class="search-hit block rounded-lg px-3 py-2.5 hover:bg-accent focus-visible:bg-accent">
+        <span class="block font-medium">${escapeHtml(result.meta.title ?? "Untitled")}${
+          heading ? `<span class="text-muted-foreground"> › ${escapeHtml(heading)}</span>` : ""
+        }</span>
+        <span class="mt-0.5 block text-sm text-muted-foreground">${sub?.excerpt ?? result.excerpt}</span>
+      </a>`;
+      li.querySelector("a")!.addEventListener("click", () => dialog.close());
+      list.append(li);
+    }
+  }
+
+  input.addEventListener("input", async () => {
+    const query = input.value.trim();
+    const module = await load();
+    if (!module) {
+      status.textContent = "Search works on the built site. Run pnpm build, then pnpm preview.";
+      return;
+    }
+    if (!query) return render([], "");
+    const search = await module.debouncedSearch(query, {}, 120);
+    if (!search) return; // a newer query replaced this one
+    const results = await Promise.all(search.results.slice(0, 8).map((r) => r.data()));
+    if (input.value.trim() === query) render(results, query);
+  });
+</script>

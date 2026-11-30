@@ -1,0 +1,103 @@
+---
+title: TanStack Query
+description: Load server pages through your app's query cache with useGridQuery, and refresh the grid by invalidating a query.
+section: Recipes
+order: 2
+---
+
+If your app already uses [TanStack Query](https://tanstack.com/query), you can load the grid's pages through it. Every page then lives in your query cache, and invalidating a query refreshes the grid, the same as any other part of your app.
+
+`useGridQuery` from `tablergrid/react-query` does the wiring. It's optional: without TanStack Query, use a [`dataSource`](/tablergrid/docs/server-data#let-the-grid-load-pages), which has its own cache.
+
+```sh
+pnpm add @tanstack/react-query
+```
+
+## Load pages
+
+Your app needs a `QueryClientProvider` once, near the root, as for any TanStack Query app. Then:
+
+```tsx title="shipments-grid.tsx"
+import { DataGrid, defineColumns, encodeGridRequest, type GridPage, type GridRequest } from "tablergrid";
+import { useGridQuery } from "tablergrid/react-query";
+
+type Shipment = { id: string; customer: string; status: string; freight: number };
+
+const columns = defineColumns<Shipment>([
+  { field: "id", headerName: "Shipment", pinned: "start" },
+  { field: "customer", headerName: "Customer" },
+  { field: "status", headerName: "Status" },
+  { field: "freight", headerName: "Freight", type: "number" },
+]);
+
+async function loadShipments(request: GridRequest, signal: AbortSignal) {
+  const params = new URLSearchParams(encodeGridRequest(request));
+  const res = await fetch(`/api/shipments?${params}`, { signal });
+  if (!res.ok) throw new Error("Couldn't load shipments.");
+  return (await res.json()) as GridPage<Shipment>;
+}
+
+export function ShipmentsGrid() {
+  const { gridProps } = useGridQuery({
+    queryKey: ["shipments"],
+    queryFn: loadShipments,
+    staleTime: 30_000,
+  });
+
+  return <DataGrid {...gridProps} aria-label="Shipments" columns={columns} getRowId={(s) => s.id} />;
+}
+```
+
+`gridProps` holds `rows`, `rowCount`, `rowCountCapped`, `loading`, `error`, `onRequestChange` and `onRefresh`, so the grid shows skeleton rows on the first load, keeps the current page on screen while the next one loads, and offers **Try again** after an error.
+
+Each page is cached under your key with the grid's request appended, `["shipments", request]`. The previous page stays as placeholder data while the next one loads. Any other `useQuery` option, such as `staleTime`, `retry` or `refetchOnWindowFocus`, can be passed alongside `queryKey` and `queryFn`.
+
+## Refresh after a change
+
+Invalidate the base key and every cached page is marked stale, so the page on screen loads again:
+
+```tsx
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+
+const queryClient = useQueryClient();
+const save = useMutation({
+  mutationFn: (patch: Partial<Shipment> & { id: string }) =>
+    fetch(`/api/shipments/${patch.id}`, { method: "PATCH", body: JSON.stringify(patch) }).then((res) => {
+      if (!res.ok) throw new Error("Couldn't save.");
+    }),
+  onSuccess: () => queryClient.invalidateQueries({ queryKey: ["shipments"] }),
+});
+
+<DataGrid
+  {...gridProps}
+  columns={columns}
+  getRowId={(s) => s.id}
+  onCellEdit={({ row, field, value }) => save.mutateAsync({ id: row.id, [field]: value })}
+/>;
+```
+
+`onCellEdit` returns the mutation's promise. If it rejects, the grid shows the error on the cell and puts the old value back. Mark the columns people may change with `editable: true`; [Editing](/tablergrid/docs/editing) has the rest.
+
+## What else it returns
+
+```tsx
+const { gridProps, request, query } = useGridQuery({ queryKey: ["shipments"], queryFn: loadShipments });
+```
+
+- `request` is the [`GridRequest`](/tablergrid/docs/contract) the grid last asked for: page, page size, sort, filters and search. It is `null` until the grid's first render. Use it to show the current filters elsewhere, or to send the same query to a "download all" endpoint.
+- `query` is the full `useQuery` result, with `isFetching`, `dataUpdatedAt`, `refetch` and the rest.
+
+To add bulk actions that act on every matching row, turn on `selectAllMatching`. When someone picks "Select all", the selection has `allMatching: true`: send `request` to your server and act on the query rather than on the ids.
+
+## Infinite scroll
+
+`useGridQuery` gives the grid one page at a time, which suits `paginationMode="pages"`, the default. For infinite scroll, pass a `dataSource` instead: it collects pages as people scroll and starts over when the sort, filters or search change.
+
+```tsx
+<DataGrid
+  dataSource={{ fetchRows: loadShipments }}
+  paginationMode="infinite"
+  columns={columns}
+  getRowId={(s) => s.id}
+/>
+```

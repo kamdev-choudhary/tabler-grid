@@ -1,6 +1,5 @@
 /**
- * `tablergrid/contract`: the request a server grid sends, for your API.
- * Types and helpers have no dependencies; the zod schemas need `zod` installed.
+ * `tablergrid/contract`: the request a server grid sends, for your API. No dependencies and no
+ * React, so it runs anywhere. The zod schemas that parse a request are in `tablergrid/zod`.
  */
 export * from "./datagrid/contract.ts";
-export * from "./datagrid/schema.ts";

@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY_FILTER_MODEL,
   GRID_FILTER_OPERATORS,
-  gridFilterModelSchema,
-  gridRequestSchema,
   isFilterItemComplete,
   matchesFilterItem,
   matchesFilterModel,
@@ -13,6 +11,7 @@ import {
   type GridRequest,
 } from "../src/contract.ts";
 import { encodeGridRequest } from "../src/index.ts";
+import { gridFilterModelSchema, gridRequestSchema } from "../src/zod.ts";
 
 const item = (operator: GridFilterItem["operator"], value?: GridFilterItem["value"]): GridFilterItem =>
   value === undefined ? { field: "f", operator } : { field: "f", operator, value };

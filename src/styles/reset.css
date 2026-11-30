@@ -1,20 +1,20 @@
 /* The parts of Tailwind's preflight the grid needs, scoped to the grid and its popups,
    so the precompiled stylesheet never restyles the rest of the page. */
-:where([data-tablergrid], [data-slot]),
-:where([data-tablergrid], [data-slot]) :where(*, ::before, ::after) {
+:where([data-tablergrid]),
+:where([data-tablergrid]) :where(*, ::before, ::after) {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
   border: 0 solid;
 }
 
-:where([data-tablergrid], [data-slot]) {
+:where([data-tablergrid]) {
   font-family: inherit;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 
-:where(button, input, select, textarea):where([data-slot], [data-tablergrid] *) {
+:where(button, input, select, textarea):where([data-tablergrid] *) {
   font: inherit;
   font-feature-settings: inherit;
   letter-spacing: inherit;
@@ -24,16 +24,16 @@
   opacity: 1;
 }
 
-:where(button, [role="button"]):where([data-slot], [data-tablergrid] *) {
+:where(button, [role="button"]):where([data-tablergrid] *) {
   appearance: button;
 }
 
-:where(svg, img):where([data-slot] *, [data-tablergrid] *) {
+:where(svg, img):where([data-tablergrid] *) {
   display: block;
   vertical-align: middle;
 }
 
-:where(input::placeholder):where([data-slot], [data-tablergrid] *) {
+:where(input::placeholder):where([data-tablergrid] *) {
   color: color-mix(in oklab, currentcolor 50%, transparent);
   opacity: 1;
 }
