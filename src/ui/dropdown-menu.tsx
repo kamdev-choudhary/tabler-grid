@@ -1,5 +1,8 @@
 "use client"
-import { Icon } from "../icons/index.ts";
+import {
+  IconCheck,
+  IconChevronRight,
+} from "../icons/glyphs.ts";
 
 import * as React from "react"
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
@@ -118,7 +121,7 @@ function DropdownMenuSubTrigger({
       {...props}
     >
       {children}
-      <Icon name="chevron-right" className="ml-auto" />
+      <IconChevronRight className="ml-auto" />
     </MenuPrimitive.SubmenuTrigger>
   )
 }
@@ -169,7 +172,7 @@ function DropdownMenuCheckboxItem({
         data-slot="dropdown-menu-checkbox-item-indicator"
       >
         <MenuPrimitive.CheckboxItemIndicator>
-          <Icon name="check"
+          <IconCheck
           />
         </MenuPrimitive.CheckboxItemIndicator>
       </span>
@@ -210,7 +213,7 @@ function DropdownMenuRadioItem({
         data-slot="dropdown-menu-radio-item-indicator"
       >
         <MenuPrimitive.RadioItemIndicator>
-          <Icon name="check"
+          <IconCheck
           />
         </MenuPrimitive.RadioItemIndicator>
       </span>

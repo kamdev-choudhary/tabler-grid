@@ -8,7 +8,13 @@ import {
   DropdownMenuTrigger,
 } from "../../../ui/dropdown-menu.tsx";
 import { MenuNote } from "./menu-note.tsx";
-import { Icon } from "../../../icons/index.ts";
+import {
+  IconDownload,
+  IconFileSpreadsheet,
+  IconFileText,
+  IconLoaderCircle,
+  IconTriangleAlert,
+} from "../../../icons/glyphs.ts";
 import { useState } from "react";
 import { useGrid } from "../../core/context.ts";
 import {
@@ -26,6 +32,7 @@ export function ExportMenu() {
   const { serverSide, selection, data, props } = grid;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const ExportIcon = busy ? IconLoaderCircle : problem ? IconTriangleAlert : IconDownload;
   const fileName = props.exportFileName ?? "export";
 
   const run = async (format: "csv" | "xlsx", scope: ExportScope) => {
@@ -79,10 +86,7 @@ export function ExportMenu() {
             />
           }
         >
-          <Icon
-            name={
-              busy ? "loader-circle" : problem ? "triangle-alert" : "download"
-            }
+          <ExportIcon
             className={
               busy ? "animate-spin" : problem ? "text-destructive" : undefined
             }
@@ -110,9 +114,7 @@ export function ExportMenu() {
                 key={scope}
                 onClick={() => void run(format, scope)}
               >
-                <Icon
-                  name={format === "csv" ? "file-text" : "file-spreadsheet"}
-                />{" "}
+                {format === "csv" ? <IconFileText /> : <IconFileSpreadsheet />}{" "}
                 {label}
               </DropdownMenuItem>
             ))}

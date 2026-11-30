@@ -1,4 +1,7 @@
-import { Icon } from "../../../icons/index.ts";
+import {
+  IconCheck,
+  IconMinus,
+} from "../../../icons/glyphs.ts";
 import type { InputHTMLAttributes } from "react";
 import { cn } from "../../../cn.ts";
 
@@ -24,13 +27,11 @@ export function GridCheckbox({
         )}
         {...props}
       />
-      <Icon
-        name="check"
+      <IconCheck
         aria-hidden="true"
         className="pointer-events-none col-start-1 row-start-1 hidden size-3.5 stroke-[3] text-primary-foreground peer-checked:block peer-indeterminate:hidden"
       />
-      <Icon
-        name="minus"
+      <IconMinus
         aria-hidden="true"
         className="pointer-events-none col-start-1 row-start-1 hidden size-3.5 stroke-[3] text-primary-foreground peer-indeterminate:block"
       />

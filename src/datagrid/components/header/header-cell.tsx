@@ -1,4 +1,9 @@
-import { Icon } from "../../../icons/index.ts";
+import {
+  IconArrowDown,
+  IconArrowUp,
+  IconLayers,
+  IconListFilter,
+} from "../../../icons/glyphs.ts";
 import { cn } from "../../../cn.ts";
 import { useRef, useState, type DragEvent, type SyntheticEvent } from "react";
 import { useGrid } from "../../core/context.ts";
@@ -83,6 +88,7 @@ export function HeaderCell({
     );
 
   const sorted = column.getIsSorted();
+  const SortIcon = sorted === "asc" ? IconArrowUp : IconArrowDown;
   const sortIndex = column.getSortIndex();
   const multiSorted = grid.state.sorting.length > 1;
   const filtered = grid.state.filters.items.some((i) => i.field === column.id);
@@ -170,8 +176,7 @@ export function HeaderCell({
         </span>
         {sorted && (
           <span className="flex shrink-0 items-center text-primary">
-            <Icon
-              name={sorted === "asc" ? "arrow-up" : "arrow-down"}
+            <SortIcon
               size={13}
               aria-hidden="true"
             />
@@ -181,16 +186,14 @@ export function HeaderCell({
           </span>
         )}
         {filtered && (
-          <Icon
-            name="list-filter"
+          <IconListFilter
             size={13}
             className="shrink-0 text-primary"
             aria-label="Filtered"
           />
         )}
         {!serverSide && grid.state.grouping.includes(column.id) && (
-          <Icon
-            name="layers"
+          <IconLayers
             size={13}
             className="shrink-0 text-primary"
             aria-label="Grouped"

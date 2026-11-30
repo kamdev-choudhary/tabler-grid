@@ -18,7 +18,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../../../ui/select.tsx";
-import { Icon } from "../../../icons/index.ts";
+import {
+  IconListFilter,
+  IconPlus,
+  IconX,
+} from "../../../icons/glyphs.ts";
 import { useMemo } from "react";
 import { useGrid } from "../../core/context.ts";
 import type { AnyRow } from "../../core/features.ts";
@@ -113,7 +117,7 @@ export function FilterPanel({
             />
           }
         >
-          <Icon name="list-filter" aria-hidden="true" />
+          <IconListFilter aria-hidden="true" />
           {active > 0 && (
             <Badge
               className="absolute -end-1 -top-1 h-4 min-w-4 rounded-full border-2 border-card px-1 text-[10px] leading-none tabular-nums"
@@ -257,7 +261,7 @@ export function FilterPanel({
                     setItems((items) => items.filter((_, i) => i !== index))
                   }
                 >
-                  <Icon name="x" />
+                  <IconX />
                 </Button>
               </div>
             );
@@ -273,7 +277,7 @@ export function FilterPanel({
               setItems((items) => [...items, newFilterItem(filterable[0]!)])
             }
           >
-            <Icon name="plus" aria-hidden="true" /> Add filter
+            <IconPlus aria-hidden="true" /> Add filter
           </Button>
           {active > 0 && (
             <Button

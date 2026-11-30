@@ -19,7 +19,12 @@ import {
 import { Input } from "../../../ui/input.tsx";
 import { Label } from "../../../ui/label.tsx";
 import { MenuNote } from "./menu-note.tsx";
-import { Icon } from "../../../icons/index.ts";
+import {
+  IconBookmark,
+  IconRotateCcw,
+  IconSave,
+  IconTrash2,
+} from "../../../icons/glyphs.ts";
 import { useState } from "react";
 import { useGrid } from "../../core/context.ts";
 
@@ -52,7 +57,7 @@ export function ViewsMenu() {
               />
             }
           >
-            <Icon name="bookmark" aria-hidden="true" />
+            <IconBookmark aria-hidden="true" />
           </DropdownMenuTrigger>
         </Tooltip>
         <DropdownMenuContent align="end" className="w-60">
@@ -81,16 +86,16 @@ export function ViewsMenu() {
                 }}
                 className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-200 ease-standard hover:bg-destructive/10 hover:text-destructive"
               >
-                <Icon name="trash-2" />
+                <IconTrash2 />
               </button>
             </DropdownMenuItem>
           ))}
           <DropdownMenuSeparator />
           <DropdownMenuItem disabled={!changed} onClick={() => setNaming(true)}>
-            <Icon name="save" /> Save current view…
+            <IconSave /> Save current view…
           </DropdownMenuItem>
           <DropdownMenuItem disabled={!changed} onClick={() => grid.reset()}>
-            <Icon name="rotate-ccw" /> Reset to default
+            <IconRotateCcw /> Reset to default
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

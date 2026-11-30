@@ -6,7 +6,12 @@
 export { DataGrid } from "./components/data-grid.tsx";
 export { csvField } from "./export/csv.ts";
 export { defineColumns } from "./types/column.ts";
-export { actionsColumn, type RowAction } from "./columns/actions-column.tsx";
+export {
+  actionsColumn,
+  renderGridIcon,
+  type GridIcon,
+  type RowAction,
+} from "./columns/actions-column.tsx";
 export type {
   GridAggregation,
   GridAlign,

@@ -1,2 +1,2 @@
-export { Icon, type IconProps } from "./icon.tsx";
-export { ICONS, type IconName } from "./registry.ts";
+export { createIcon, type IconComponent, type IconProps } from "./create-icon.tsx";
+export * from "./glyphs.ts";

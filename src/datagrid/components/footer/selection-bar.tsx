@@ -1,5 +1,7 @@
 import { Button } from "../../../ui/button.tsx";
-import { Icon } from "../../../icons/index.ts";
+import {
+  IconX,
+} from "../../../icons/glyphs.ts";
 import { useGrid } from "../../core/context.ts";
 import { formatCount } from "../../core/locale.ts";
 
@@ -33,7 +35,7 @@ export function SelectionBar() {
         className="hover:bg-secondary-foreground/8 active:bg-secondary-foreground/12"
         onClick={selection.clear}
       >
-        <Icon name="x" aria-hidden="true" /> Clear
+        <IconX aria-hidden="true" /> Clear
       </Button>
       {props.bulkActions && (
         <div className="ms-auto flex flex-wrap items-center gap-2">

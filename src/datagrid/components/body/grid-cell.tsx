@@ -1,4 +1,7 @@
-import { Icon } from "../../../icons/index.ts";
+import {
+  IconChevronRight,
+  IconCircleAlert,
+} from "../../../icons/glyphs.ts";
 import { cn } from "../../../cn.ts";
 import type { MouseEvent, ReactNode } from "react";
 import { useGrid } from "../../core/context.ts";
@@ -83,8 +86,7 @@ export function GridCell({
             }}
             className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors duration-200 ease-standard hover:bg-foreground/8 hover:text-foreground active:bg-foreground/12"
           >
-            <Icon
-              name="chevron-right"
+            <IconChevronRight
               size={16}
               className={cn(
                 "transition-transform",
@@ -116,8 +118,7 @@ export function GridCell({
           className="flex min-w-0 items-center gap-1 rounded hover:text-primary"
           style={{ paddingInlineStart: row.depth * 16 }}
         >
-          <Icon
-            name="chevron-right"
+          <IconChevronRight
             size={16}
             className={cn(
               "shrink-0 transition-transform",
@@ -204,8 +205,7 @@ export function GridCell({
         <span className="truncate">{formatted}</span>
       )}
       {error && (
-        <Icon
-          name="circle-alert"
+        <IconCircleAlert
           size={14}
           className="ms-1 shrink-0 text-destructive"
           aria-label={error}

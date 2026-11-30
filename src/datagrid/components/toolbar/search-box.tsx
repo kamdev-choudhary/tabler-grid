@@ -1,6 +1,9 @@
 import { Button } from "../../../ui/button.tsx";
 import { Tooltip } from "../../../ui/tooltip.tsx";
-import { Icon } from "../../../icons/index.ts";
+import {
+  IconSearch,
+  IconX,
+} from "../../../icons/glyphs.ts";
 import { useState } from "react";
 import { useGrid } from "../../core/context.ts";
 import { useDebouncedCallback } from "../../hooks/use-debounced-callback.ts";
@@ -44,15 +47,14 @@ export function SearchBox() {
           aria-label="Search rows"
           onClick={() => setOpen(true)}
         >
-          <Icon name="search" aria-hidden="true" />
+          <IconSearch aria-hidden="true" />
         </Button>
       </Tooltip>
     );
 
   return (
     <div className="relative w-56 animate-in fade-in-0 slide-in-from-right-2 duration-150">
-      <Icon
-        name="search"
+      <IconSearch
         size={16}
         className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground"
         aria-hidden="true"
@@ -94,7 +96,7 @@ export function SearchBox() {
           onClick={clear}
           className="absolute end-1.5 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors duration-200 ease-standard hover:bg-foreground/8 hover:text-foreground active:bg-foreground/12"
         >
-          <Icon name="x" />
+          <IconX />
         </button>
       )}
     </div>

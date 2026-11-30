@@ -6,7 +6,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../../../ui/select.tsx";
-import { Icon } from "../../../icons/index.ts";
+import {
+  IconChevronLeft,
+  IconChevronRight,
+  IconChevronsLeft,
+  IconChevronsRight,
+  IconLoaderCircle,
+} from "../../../icons/glyphs.ts";
+import type { IconComponent } from "../../../icons/create-icon.tsx";
 import { useGrid } from "../../core/context.ts";
 import { formatCount } from "../../core/locale.ts";
 
@@ -61,8 +68,7 @@ export function GridFooter() {
         )}
         {data.isFetchingNextPage && (
           <span className="flex items-center gap-1">
-            <Icon
-              name="loader-circle"
+            <IconLoaderCircle
               size={14}
               className="animate-spin"
               aria-hidden="true"
@@ -109,25 +115,25 @@ export function GridFooter() {
           <nav aria-label="Pages" className="flex items-center gap-0.5">
             <PageButton
               label="First page"
-              icon="chevrons-left"
+              icon={IconChevronsLeft}
               disabled={!table.getCanPreviousPage()}
               onClick={() => table.firstPage()}
             />
             <PageButton
               label="Previous page"
-              icon="chevron-left"
+              icon={IconChevronLeft}
               disabled={!table.getCanPreviousPage()}
               onClick={() => table.previousPage()}
             />
             <PageButton
               label="Next page"
-              icon="chevron-right"
+              icon={IconChevronRight}
               disabled={!table.getCanNextPage()}
               onClick={() => table.nextPage()}
             />
             <PageButton
               label="Last page"
-              icon="chevrons-right"
+              icon={IconChevronsRight}
               disabled={!table.getCanNextPage()}
               onClick={() => table.lastPage()}
             />
@@ -140,12 +146,12 @@ export function GridFooter() {
 
 function PageButton({
   label,
-  icon,
+  icon: Glyph,
   disabled,
   onClick,
 }: {
   label: string;
-  icon: "chevrons-left" | "chevron-left" | "chevron-right" | "chevrons-right";
+  icon: IconComponent;
   disabled: boolean;
   onClick: () => void;
 }) {
@@ -158,7 +164,7 @@ function PageButton({
       disabled={disabled}
       onClick={onClick}
     >
-      <Icon name={icon} />
+      <Glyph />
     </Button>
   );
 }

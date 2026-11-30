@@ -18,7 +18,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../../../ui/select.tsx";
-import { Icon } from "../../../icons/index.ts";
+import {
+  IconChevronDown,
+} from "../../../icons/glyphs.ts";
 import { useState } from "react";
 import { columnType, headerName } from "../../core/format.ts";
 import type { AnyRow } from "../../core/features.ts";
@@ -88,8 +90,7 @@ export function FilterValueInput({
                     .map((v) => options.find((o) => o.value === v)?.label ?? v)
                     .join(", ")}
             </span>
-            <Icon
-              name="chevron-down"
+            <IconChevronDown
               size={14}
               className="shrink-0 opacity-50"
             />

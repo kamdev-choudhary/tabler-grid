@@ -1,6 +1,12 @@
 import { Button } from "../../../ui/button.tsx";
 import { Skeleton } from "../../../ui/skeleton.tsx";
-import { Icon, type IconName } from "../../../icons/index.ts";
+import {
+  IconInbox,
+  IconRefreshCw,
+  IconSearch,
+  IconTriangleAlert,
+} from "../../../icons/glyphs.ts";
+import type { IconComponent } from "../../../icons/create-icon.tsx";
 import type { ReactNode } from "react";
 import { cn } from "../../../cn.ts";
 import { useGrid } from "../../core/context.ts";
@@ -24,7 +30,7 @@ export function GridOverlay({ viewportWidth }: { viewportWidth: number }) {
   if (data.error)
     content = (
       <Message
-        icon="triangle-alert"
+        icon={IconTriangleAlert}
         tone="bg-destructive/10 text-destructive"
         title="Couldn't load the rows"
         detail={
@@ -34,7 +40,7 @@ export function GridOverlay({ viewportWidth }: { viewportWidth: number }) {
         }
         action={
           <Button size="sm" variant="outline" onClick={data.refetch}>
-            <Icon name="refresh-cw" aria-hidden="true" /> Try again
+            <IconRefreshCw aria-hidden="true" /> Try again
           </Button>
         }
       />
@@ -42,7 +48,7 @@ export function GridOverlay({ viewportWidth }: { viewportWidth: number }) {
   else if (filtering)
     content = (
       <Message
-        icon="search"
+        icon={IconSearch}
         title="No rows match"
         detail="Try different words, or remove some filters."
         action={
@@ -63,7 +69,7 @@ export function GridOverlay({ viewportWidth }: { viewportWidth: number }) {
   else
     content = (
       <Message
-        icon="inbox"
+        icon={IconInbox}
         title={props.emptyTitle ?? "Nothing here yet"}
         detail={props.emptyMessage}
         action={props.emptyAction}
@@ -141,13 +147,13 @@ function LoadingRows() {
 }
 
 function Message({
-  icon,
+  icon: Glyph,
   tone = "bg-secondary text-secondary-foreground",
   title,
   detail,
   action,
 }: {
-  icon: IconName;
+  icon: IconComponent;
   tone?: string;
   title: string;
   detail?: ReactNode;
@@ -161,7 +167,7 @@ function Message({
           tone,
         )}
       >
-        <Icon name={icon} size={22} aria-hidden="true" />
+        <Glyph size={22} aria-hidden="true" />
       </span>
       <p className="text-sm font-medium text-foreground">{title}</p>
       {detail && <p className="text-xs text-muted-foreground">{detail}</p>}

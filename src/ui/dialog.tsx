@@ -1,4 +1,4 @@
-import { Icon } from "../icons/index.ts";
+import { IconX } from "../icons/glyphs.ts";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { cn } from "../cn.ts";
 import type { ComponentProps } from "react";
@@ -24,7 +24,9 @@ function DialogContent({
   children,
   showCloseButton = true,
   ...props
-}: ComponentProps<typeof DialogPrimitive.Popup> & { showCloseButton?: boolean }) {
+}: ComponentProps<typeof DialogPrimitive.Popup> & {
+  showCloseButton?: boolean;
+}) {
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/32 transition-opacity duration-200 ease-standard data-ending-style:opacity-0 data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-sm" />
@@ -45,7 +47,7 @@ function DialogContent({
             aria-label="Close"
             className="absolute top-4 right-4 grid size-9 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground active:bg-foreground/12"
           >
-            <Icon name="x" />
+            <IconX />
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Popup>
@@ -92,13 +94,18 @@ function DialogPanel({
 }
 
 function DialogHeader({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cn("space-y-1.5 p-6 pb-3 pr-14", className)} {...props} />;
+  return (
+    <div className={cn("space-y-1.5 p-6 pb-3 pr-14", className)} {...props} />
+  );
 }
 
-function DialogTitle({ className, ...props }: ComponentProps<typeof DialogPrimitive.Title>) {
+function DialogTitle({
+  className,
+  ...props
+}: ComponentProps<typeof DialogPrimitive.Title>) {
   return (
     <DialogPrimitive.Title
-      className={cn("font-heading text-xl font-semibold tracking-tight", className)}
+      className={cn("text-xl font-semibold tracking-tight", className)}
       {...props}
     />
   );
@@ -119,7 +126,10 @@ function DialogDescription({
 function DialogBody({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
-      className={cn("scrollbar-slim min-h-0 flex-1 overflow-y-auto px-6 py-1", className)}
+      className={cn(
+        "scrollbar-slim min-h-0 flex-1 overflow-y-auto px-6 py-1",
+        className,
+      )}
       {...props}
     />
   );
@@ -128,7 +138,10 @@ function DialogBody({ className, ...props }: ComponentProps<"div">) {
 function DialogFooter({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
-      className={cn("flex flex-wrap items-center justify-end gap-2 p-6 pt-5", className)}
+      className={cn(
+        "flex flex-wrap items-center justify-end gap-2 p-6 pt-5",
+        className,
+      )}
       {...props}
     />
   );

@@ -7,7 +7,9 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "../../../ui/dropdown-menu.tsx";
-import { Icon } from "../../../icons/index.ts";
+import {
+  IconRows3,
+} from "../../../icons/glyphs.ts";
 import { useGrid } from "../../core/context.ts";
 import type { GridDensity } from "../../types/grid.ts";
 
@@ -33,7 +35,7 @@ export function DensityMenu() {
             />
           }
         >
-          <Icon name="rows-3" />
+          <IconRows3 />
         </DropdownMenuTrigger>
       </Tooltip>
       <DropdownMenuContent align="end" className="min-w-44">

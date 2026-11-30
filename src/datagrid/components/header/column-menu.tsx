@@ -5,7 +5,19 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../../../ui/dropdown-menu.tsx";
-import { Icon } from "../../../icons/index.ts";
+import {
+  IconArrowDown,
+  IconArrowLeftToLine,
+  IconArrowRightToLine,
+  IconArrowUp,
+  IconArrowUpDown,
+  IconEllipsisVertical,
+  IconEyeOff,
+  IconLayers,
+  IconListFilter,
+  IconPinOff,
+  IconRotateCcw,
+} from "../../../icons/glyphs.ts";
 import { cn } from "../../../cn.ts";
 import { useGrid, useGridUi } from "../../core/context.ts";
 import type { GridTableColumn } from "../../core/features.ts";
@@ -43,7 +55,7 @@ export function ColumnMenu({ column }: { column: GridTableColumn }) {
           "opacity-0 group-hover/header:opacity-100 hover:bg-foreground/8 hover:text-foreground active:bg-foreground/12 focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none data-popup-open:bg-foreground/8 data-popup-open:text-foreground data-popup-open:opacity-100",
         )}
       >
-        <Icon name="ellipsis-vertical" />
+        <IconEllipsisVertical />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-52">
         {column.getCanSort() && (
@@ -52,17 +64,17 @@ export function ColumnMenu({ column }: { column: GridTableColumn }) {
               disabled={sorted === "asc"}
               onClick={() => column.toggleSorting(false)}
             >
-              <Icon name="arrow-up" /> Sort ascending
+              <IconArrowUp /> Sort ascending
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={sorted === "desc"}
               onClick={() => column.toggleSorting(true)}
             >
-              <Icon name="arrow-down" /> Sort descending
+              <IconArrowDown /> Sort descending
             </DropdownMenuItem>
             {sorted && (
               <DropdownMenuItem onClick={() => column.clearSorting()}>
-                <Icon name="arrow-up-down" /> Clear sort
+                <IconArrowUpDown /> Clear sort
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
@@ -70,12 +82,12 @@ export function ColumnMenu({ column }: { column: GridTableColumn }) {
         )}
         {filterable && (
           <DropdownMenuItem onClick={() => openFilters(column.id)}>
-            <Icon name="list-filter" /> Filter…
+            <IconListFilter /> Filter…
           </DropdownMenuItem>
         )}
         {column.getCanGroup() && (
           <DropdownMenuItem onClick={() => column.toggleGrouping()}>
-            <Icon name="layers" />
+            <IconLayers />
             {grouped ? "Stop grouping" : `Group by ${headerName(def)}`}
           </DropdownMenuItem>
         )}
@@ -84,29 +96,29 @@ export function ColumnMenu({ column }: { column: GridTableColumn }) {
           <>
             {pinned !== "start" && (
               <DropdownMenuItem onClick={() => column.pin("start")}>
-                <Icon name="arrow-left-to-line" /> Pin to start
+                <IconArrowLeftToLine /> Pin to start
               </DropdownMenuItem>
             )}
             {pinned !== "end" && (
               <DropdownMenuItem onClick={() => column.pin("end")}>
-                <Icon name="arrow-right-to-line" /> Pin to end
+                <IconArrowRightToLine /> Pin to end
               </DropdownMenuItem>
             )}
             {pinned && (
               <DropdownMenuItem onClick={() => column.pin(false)}>
-                <Icon name="pin-off" /> Unpin
+                <IconPinOff /> Unpin
               </DropdownMenuItem>
             )}
           </>
         )}
         {column.getCanResize() && (
           <DropdownMenuItem onClick={() => column.resetSize()}>
-            <Icon name="rotate-ccw" /> Reset width
+            <IconRotateCcw /> Reset width
           </DropdownMenuItem>
         )}
         {column.getCanHide() && (
           <DropdownMenuItem onClick={() => column.toggleVisibility(false)}>
-            <Icon name="eye-off" /> Hide column
+            <IconEyeOff /> Hide column
           </DropdownMenuItem>
         )}
       </DropdownMenuContent>

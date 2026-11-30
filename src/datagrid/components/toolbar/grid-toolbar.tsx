@@ -1,6 +1,9 @@
 import { Button } from "../../../ui/button.tsx";
 import { Tooltip } from "../../../ui/tooltip.tsx";
-import { Icon } from "../../../icons/index.ts";
+import {
+  IconLoaderCircle,
+  IconRefreshCw,
+} from "../../../icons/glyphs.ts";
 import { useState } from "react";
 import { useGrid } from "../../core/context.ts";
 import { FilterPanel } from "../filters/filter-panel.tsx";
@@ -27,8 +30,7 @@ export function GridToolbar({
     <div className="flex min-h-12 flex-wrap items-center gap-2 border-b px-3 py-2">
       {props.toolbarActions}
       {!props.onRefresh && data.isFetching && !data.isLoading && (
-        <Icon
-          name="loader-circle"
+        <IconLoaderCircle
           size={16}
           className="animate-spin text-muted-foreground"
           aria-label="Loading"
@@ -82,8 +84,7 @@ function RefreshButton({
         disabled={pending}
         onClick={() => void refresh()}
       >
-        <Icon
-          name="refresh-cw"
+        <IconRefreshCw
           className={spinning ? "animate-spin" : undefined}
         />
       </Button>

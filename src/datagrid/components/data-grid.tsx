@@ -83,6 +83,7 @@ export function DataGrid<TRow>(props: DataGridProps<TRow>) {
       <GridUiContext.Provider value={ui}>
         <section
           ref={sectionRef}
+          data-tablergrid=""
           aria-label={props["aria-label"]}
           className={cn(
             "flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card text-sm",

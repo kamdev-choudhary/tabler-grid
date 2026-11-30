@@ -5,7 +5,14 @@ import {
   type GridFilterItem,
 } from "../../contract.ts";
 import { Button } from "../../../ui/button.tsx";
-import { Icon } from "../../../icons/index.ts";
+import {
+  IconChevronsDownUp,
+  IconChevronsUpDown,
+  IconLayers,
+  IconListFilter,
+  IconX,
+} from "../../../icons/glyphs.ts";
+import type { IconComponent } from "../../../icons/create-icon.tsx";
 import type { ReactNode } from "react";
 import { useGrid } from "../../core/context.ts";
 import type { AnyRow } from "../../core/features.ts";
@@ -15,6 +22,7 @@ import type { GridColumn } from "../../types/column.ts";
 /** What's narrowing or grouping the rows right now, each removable with one click. */
 export function ActiveChips({ onEditFilters }: { onEditFilters: () => void }) {
   const { grid, byField, table, flags } = useGrid();
+  const ExpandIcon = table.getIsAllRowsExpanded() ? IconChevronsDownUp : IconChevronsUpDown;
   const { filters, grouping } = grid.state;
   const items = filters.items.filter(isFilterItemComplete);
   const groups = flags.grouping ? grouping : [];
@@ -30,7 +38,7 @@ export function ActiveChips({ onEditFilters }: { onEditFilters: () => void }) {
             return (
               <Chip
                 key={field}
-                icon="layers"
+                icon={IconLayers}
                 onRemove={() =>
                   grid.set("grouping", (g) => g.filter((f) => f !== field))
                 }
@@ -47,12 +55,7 @@ export function ActiveChips({ onEditFilters }: { onEditFilters: () => void }) {
               table.toggleAllRowsExpanded(!table.getIsAllRowsExpanded())
             }
           >
-            <Icon
-              name={
-                table.getIsAllRowsExpanded()
-                  ? "chevrons-down-up"
-                  : "chevrons-up-down"
-              }
+            <ExpandIcon
               aria-hidden="true"
             />
             {table.getIsAllRowsExpanded() ? "Collapse all" : "Expand all"}
@@ -68,7 +71,7 @@ export function ActiveChips({ onEditFilters }: { onEditFilters: () => void }) {
             return (
               <Chip
                 key={item.id ?? i}
-                icon="list-filter"
+                icon={IconListFilter}
                 onClick={onEditFilters}
                 onRemove={() =>
                   grid.set("filters", (f) => ({
@@ -119,13 +122,13 @@ function describe(column: GridColumn<AnyRow>, item: GridFilterItem): string {
 }
 
 function Chip({
-  icon,
+  icon: Glyph,
   children,
   onClick,
   onRemove,
   removeLabel,
 }: {
-  icon: "layers" | "list-filter";
+  icon: IconComponent;
   children: ReactNode;
   onClick?: () => void;
   onRemove: () => void;
@@ -133,8 +136,7 @@ function Chip({
 }) {
   return (
     <span className="flex h-8 max-w-80 items-center gap-1.5 rounded-md bg-secondary ps-2.5 pe-1 text-[0.8125rem] font-medium text-secondary-foreground">
-      <Icon
-        name={icon}
+      <Glyph
         size={14}
         className="shrink-0"
         aria-hidden="true"
@@ -156,7 +158,7 @@ function Chip({
         onClick={onRemove}
         className="flex size-6 shrink-0 items-center justify-center rounded-md text-secondary-foreground/70 transition-colors duration-200 ease-standard hover:bg-secondary-foreground/10 hover:text-secondary-foreground active:bg-secondary-foreground/15"
       >
-        <Icon name="x" size={14} />
+        <IconX size={14} />
       </button>
     </span>
   );

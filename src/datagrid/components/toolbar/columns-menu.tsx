@@ -9,7 +9,11 @@ import {
   DropdownMenuTrigger,
 } from "../../../ui/dropdown-menu.tsx";
 import { MenuNote } from "./menu-note.tsx";
-import { Icon } from "../../../icons/index.ts";
+import {
+  IconColumns3,
+  IconEye,
+  IconRotateCcw,
+} from "../../../icons/glyphs.ts";
 import { useGrid } from "../../core/context.ts";
 import { headerName } from "../../core/format.ts";
 
@@ -38,7 +42,7 @@ export function ColumnsMenu() {
             />
           }
         >
-          <Icon name="columns-3" aria-hidden="true" />
+          <IconColumns3 aria-hidden="true" />
           {hidden > 0 && (
             <span
               className="absolute -end-1 -top-1 size-2.5 rounded-full border-2 border-card bg-primary"
@@ -73,7 +77,7 @@ export function ColumnsMenu() {
             )
           }
         >
-          <Icon name="eye" /> Show all
+          <IconEye /> Show all
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => {
@@ -83,7 +87,7 @@ export function ColumnsMenu() {
             grid.set("columnSizing", grid.start.columnSizing);
           }}
         >
-          <Icon name="rotate-ccw" /> Reset columns
+          <IconRotateCcw /> Reset columns
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
