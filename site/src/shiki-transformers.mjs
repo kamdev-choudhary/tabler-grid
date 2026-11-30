@@ -45,7 +45,7 @@ export function codeFrame() {
       const header = {
         type: "element",
         tagName: title ? "figcaption" : "div",
-        properties: { className: ["code-head"] },
+        properties: { className: ["code-head"], "data-pagefind-ignore": "" },
         children: [
           {
             type: "element",

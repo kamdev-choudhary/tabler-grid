@@ -99,7 +99,9 @@ function snippet(o: Options): string {
   props.push(`  height={${o.height}}`);
 
   const lines = [
-    `import { ${imports.join(", ")} } from "tablergrid";`,
+    imports.length > 2
+      ? `import {\n${imports.map((i) => `  ${i},`).join("\n")}\n} from "tablergrid";`
+      : `import { ${imports.join(", ")} } from "tablergrid";`,
     'import { STATUS_OPTIONS, type Shipment } from "./shipments"; // your row type and options',
     "",
     "const columns = defineColumns<Shipment>([",

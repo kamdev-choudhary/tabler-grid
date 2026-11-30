@@ -33,7 +33,9 @@ export function createIcon(displayName: string, node: IconNode): IconComponent {
         strokeWidth: stroke ?? strokeWidth ?? 1.8,
         strokeLinecap: "round",
         strokeLinejoin: "round",
+        // A labelled icon is an image with a name; an unlabelled one is decoration.
         "aria-hidden": rest["aria-label"] ? undefined : true,
+        role: rest["aria-label"] ? "img" : undefined,
         className: cn("shrink-0", className),
         ...rest,
       },

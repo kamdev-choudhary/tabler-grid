@@ -146,6 +146,10 @@
   color: var(--site-ink);
   background: color-mix(in oklab, var(--site-amber) 45%, transparent);
 }
+.dark .code-copy[data-copied] {
+  background: var(--site-amber);
+  color: #14213d;
+}
 .code-block .astro-code {
   border-radius: 0;
 }
@@ -159,6 +163,11 @@
   color: inherit;
   border-radius: 2px;
   padding: 0 1px;
+}
+
+.dark .search-dialog mark {
+  background: var(--site-amber);
+  color: #14213d;
 }
 
 /* Docs navigation as a slide-over on small screens. */

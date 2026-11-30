@@ -13,15 +13,11 @@ import {
   and,
   asc,
   desc,
-  eq,
-  gt,
   gte,
   inArray,
   isNotNull,
   isNull,
   lt,
-  lte,
-  ne,
   not,
   notInArray,
   or,
@@ -32,8 +28,10 @@ import {
 import {
   GRID_COUNT_LIMIT,
   GRID_FILTER_OPERATORS,
+  isBlankValue,
   isFilterItemComplete,
   toDayKey,
+  toFilterNumber,
   type GridColumnType,
   type GridFilterItem,
   type GridPage,
@@ -45,15 +43,29 @@ export { GRID_COUNT_LIMIT };
 
 /** How one grid field maps to the database. */
 export type DrizzleGridColumn = {
-  /** A table column, or any SQL expression (`sql\`${t.paidAt} is not null\``). */
+  /**
+   * A table column, or any SQL expression (`sql\`${t.paidAt} is not null\``). Text and select
+   * fields compare as text; a table column of another type (an integer key, an enum, a uuid) is
+   * cast to text on PostgreSQL automatically. An SQL expression is used as written, so on
+   * PostgreSQL cast a non-text expression yourself (`sql\`cast(${t.code} as text)\``).
+   */
   column: AnyColumn | SQL;
   /** The grid column's type. It decides which operators are allowed and how they compare. */
   type: GridColumnType;
-  /** Included in the search box. Default: true for text columns. Only text columns can be searched. */
+  /**
+   * Included in the search box. Default: true for text columns, false otherwise. Text and select
+   * columns can be searched; others ignore it. A select column is searched by its labels when
+   * `labels` is given (as the grid searches what it shows), otherwise by its raw value.
+   */
   search?: boolean;
   /**
-   * The value is never null. Sorting then skips the "empty last" expression, so an index on
-   * the column can serve the ORDER BY.
+   * Select columns: value → the label the grid shows (the column's `options`), so search
+   * matches labels. Values missing here are searched by their raw value.
+   */
+  labels?: Record<string, string>;
+  /**
+   * The value is never null (and, for text and select columns, never blank). Sorting then skips
+   * the "empty last" expression, so an index on the column can serve the ORDER BY.
    */
   notNull?: boolean;
   /**
@@ -78,7 +90,10 @@ export type GridQueryOptions = {
    * one zone, return midnight there (for example with `@date-fns/tz`).
    */
   dayStart?: (day: string) => Date;
-  /** Pages ending past this many rows are refused, like exports. Default GRID_COUNT_LIMIT (10,000). */
+  /**
+   * Pages starting at or past this many rows are refused, like exports. Default
+   * GRID_COUNT_LIMIT (10,000).
+   */
   maxRows?: number;
 };
 
@@ -104,24 +119,65 @@ const OPERATORS_BY_TYPE: Record<GridColumnType, ReadonlySet<string>> = Object.fr
   Object.entries(GRID_FILTER_OPERATORS).map(([type, ops]) => [type, new Set<string>(ops)]),
 ) as unknown as Record<GridColumnType, ReadonlySet<string>>;
 
+// Portable constants (PostgreSQL, MySQL and SQLite all read them; `true`/`false` don't bind
+// everywhere). TRUE is used where the client matches every row, so OR logic stays as wide.
+const TRUE = sql`1=1`;
+const FALSE = sql`1=0`;
+
+type Column = AnyColumn | SQL;
+
 /** `!` escapes LIKE wildcards on every database (a backslash would need doubling on MySQL). */
 const likeEscape = (value: string) => value.replace(/[!%_]/g, (c) => `!${c}`);
 
-/** Lower-cased text with null as "", the way client-side grids compare text. */
-const textOf = (column: AnyColumn | SQL) => sql`lower(coalesce(${column}, ''))`;
-const like = (column: AnyColumn | SQL, pattern: string) =>
-  sql`${textOf(column)} like ${pattern} escape '!'`;
+const PG_TEXT = new Set(["PgText", "PgVarchar", "PgChar"]);
 
-const blank = (column: AnyColumn | SQL, type: GridColumnType): SQL =>
+/**
+ * The column as text. PostgreSQL has no trim()/lower()/LIKE for integers, enums or uuids, so a
+ * PostgreSQL table column of another type is cast; MySQL and SQLite convert on their own (and
+ * MySQL has no `cast(… as text)`).
+ */
+function asText(column: Column): Column {
+  const kind = (column as { columnType?: unknown }).columnType;
+  return typeof kind === "string" && kind.startsWith("Pg") && !PG_TEXT.has(kind)
+    ? sql`cast(${column} as text)`
+    : column;
+}
+
+/** Empty, as the client sees it: null or only whitespace (SQL trim() strips spaces only). */
+const blank = (column: Column, type: GridColumnType): SQL =>
   type === "text" || type === "select"
-    ? (or(isNull(column), sql`trim(${column}) = ''`) as SQL)
+    ? (or(isNull(column), sql`trim(${asText(column)}) = ''`) as SQL)
     : isNull(column);
 
-function toNumber(value: unknown): number | null {
-  if (value === null || value === undefined || value === "") return null;
-  const n = typeof value === "number" ? value : Number(value);
-  return Number.isFinite(n) ? n : null;
+/** Lower-cased text with empty values as "", the way client-side grids compare text. */
+function textOf(column: Column): SQL {
+  const text = asText(column);
+  return sql`(case when ${blank(column, "text")} then '' else lower(${text}) end)`;
 }
+const like = (column: Column, pattern: string) =>
+  sql`${textOf(column)} like ${pattern} escape '!'`;
+
+type Comparison = "=" | "<>" | ">" | ">=" | "<" | "<=";
+
+/**
+ * Compares a number column with a number. The value is bound without the column's encoder; one
+ * that fits an integer column is bound as it is, so an index still serves it. A fraction or a
+ * number past the 32-bit range would be bound as an integer by PostgreSQL (and fail), so the
+ * column is promoted to a decimal first (`col * 1.0`, portable, but without the index).
+ */
+function compareNumber(column: Column, op: Comparison, n: number): SQL {
+  const operator = sql.raw(op);
+  return Number.isInteger(n) && Math.abs(n) <= 2_147_483_647
+    ? sql`${column} ${operator} ${n}`
+    : sql`(${column} * 1.0) ${operator} ${n}`;
+}
+
+/**
+ * Compares a day column with a "YYYY-MM-DD" day, bound as text without the column's encoder
+ * (a `date({ mode: "date" })` column's encoder expects a Date).
+ */
+const compareDay = (column: Column, op: Comparison, day: string): SQL =>
+  sql`${column} ${sql.raw(op)} ${day}`;
 
 /** The day after a "YYYY-MM-DD" day. */
 function nextDay(day: string): string {
@@ -170,40 +226,40 @@ function filterCondition(
 
     case "number": {
       if (operator === "between") {
-        const [from, to] = (item.value as unknown[]).map(toNumber);
+        const [from, to] = (item.value as unknown[]).map(toFilterNumber);
         return and(
           isNotNull(column),
-          from === null || from === undefined ? undefined : gte(column, from),
-          to === null || to === undefined ? undefined : lte(column, to),
+          from == null ? undefined : compareNumber(column, ">=", from),
+          to == null ? undefined : compareNumber(column, "<=", to),
         );
       }
-      const target = toNumber(item.value);
-      if (target === null) return operator === "neq" ? undefined : sql`false`;
+      const target = toFilterNumber(item.value);
+      if (target === null) return operator === "neq" ? TRUE : FALSE;
       switch (operator) {
         case "eq":
-          return eq(column, target);
+          return compareNumber(column, "=", target);
         case "neq":
-          return orEmpty(ne(column, target));
+          return orEmpty(compareNumber(column, "<>", target));
         case "gt":
-          return gt(column, target);
+          return compareNumber(column, ">", target);
         case "gte":
-          return gte(column, target);
+          return compareNumber(column, ">=", target);
         case "lt":
-          return lt(column, target);
+          return compareNumber(column, "<", target);
         case "lte":
-          return lte(column, target);
+          return compareNumber(column, "<=", target);
       }
       return undefined;
     }
 
     case "date": {
-      // Days compare as days; instants compare against the instants days start at.
+      // Days compare as days; instants compare against the instants days start at (bound
+      // through the column's encoder, which takes a Date).
       const timestamp = spec.dateKind === "timestamp";
-      const start = (day: string) => (timestamp ? dayStart(day) : day);
-      const end = (day: string) => (timestamp ? dayStart(nextDay(day)) : day);
-      const onOrAfter = (day: string) => gte(column, start(day));
+      const onOrAfter = (day: string) =>
+        timestamp ? gte(column, dayStart(day)) : compareDay(column, ">=", day);
       const onOrBefore = (day: string) =>
-        timestamp ? lt(column, end(day)) : lte(column, day);
+        timestamp ? lt(column, dayStart(nextDay(day))) : compareDay(column, "<=", day);
 
       if (operator === "between") {
         const [from, to] = (item.value as unknown[]).map(toDayKey);
@@ -214,19 +270,19 @@ function filterCondition(
         );
       }
       const day = toDayKey(item.value);
-      if (day === null) return operator === "notOn" ? undefined : sql`false`;
+      if (day === null) return operator === "notOn" ? TRUE : FALSE;
       const on = timestamp
         ? (and(onOrAfter(day), onOrBefore(day)) as SQL)
-        : eq(column, day);
+        : compareDay(column, "=", day);
       switch (operator) {
         case "on":
           return on;
         case "notOn":
           return orEmpty(not(on));
         case "before":
-          return lt(column, start(day));
+          return timestamp ? lt(column, dayStart(day)) : compareDay(column, "<", day);
         case "after":
-          return timestamp ? gte(column, end(day)) : gt(column, day);
+          return timestamp ? gte(column, dayStart(nextDay(day))) : compareDay(column, ">", day);
         case "onOrBefore":
           return onOrBefore(day);
         case "onOrAfter":
@@ -236,26 +292,48 @@ function filterCondition(
     }
 
     case "boolean": {
+      // Empty counts as false, as on the client. `case when` instead of `= true`: a JS boolean
+      // doesn't bind on every driver (better-sqlite3), and it also fits SQL expressions.
       const wanted = item.value === true || item.value === "true";
-      // Empty counts as false, as on the client.
-      return wanted ? eq(column, true) : (or(isNull(column), eq(column, false)) as SQL);
+      return sql`(case when ${column} then 1 else 0 end) = ${sql.raw(wanted ? "1" : "0")}`;
     }
 
     case "select": {
+      // Compared as text, as the client compares String(value).
+      const text = asText(column) as AnyColumn;
       const list = Array.isArray(item.value) ? item.value.map(String) : [];
       switch (operator) {
         case "is":
-          return eq(column, String(item.value));
+          // A blank cell never "is" anything, not even a blank value.
+          return isBlankValue(item.value) ? FALSE : sql`${text} = ${String(item.value)}`;
         case "isNot":
-          return orEmpty(ne(column, String(item.value)));
+          return orEmpty(sql`${text} <> ${String(item.value)}`);
         case "isAnyOf":
-          return and(not(blank(column, type)), inArray(column, list));
+          return and(not(blank(column, type)), inArray(text, list));
         case "isNoneOf":
-          return orEmpty(notInArray(column, list));
+          return orEmpty(notInArray(text, list));
       }
       return undefined;
     }
   }
+}
+
+/** Search on one column, or undefined when it can't match. */
+function searchCondition(spec: DrizzleGridColumn, needle: string): SQL | undefined {
+  const pattern = `%${likeEscape(needle)}%`;
+  if (spec.type !== "select" || !spec.labels) return like(spec.column, pattern);
+  // The grid searches what it shows: the label of a value.
+  const text = asText(spec.column) as AnyColumn;
+  const labelled = Object.keys(spec.labels);
+  const hits = labelled.filter((value) =>
+    spec.labels![value]!.toLocaleLowerCase().includes(needle),
+  );
+  return or(
+    hits.length ? inArray(text, hits) : undefined,
+    labelled.length
+      ? and(notInArray(text, labelled), like(spec.column, pattern))
+      : like(spec.column, pattern),
+  );
 }
 
 function lookup(options: GridQueryOptions, field: string, what: string): DrizzleGridColumn {
@@ -290,19 +368,18 @@ export function gridQuery(request: GridRequest, options: GridQueryOptions): Grid
   const needle = request.search.trim().toLocaleLowerCase();
   let search: SQL | undefined;
   if (needle) {
-    const searchable = Object.values(options.columns).filter(
-      (c) => c.type === "text" && (c.search ?? true),
+    const searchable = Object.values(options.columns).filter((c) =>
+      c.type === "text" ? (c.search ?? true) : c.type === "select" && c.search === true,
     );
-    const pattern = `%${likeEscape(needle)}%`;
-    search = searchable.length ? or(...searchable.map((c) => like(c.column, pattern))) : sql`false`;
+    search = or(...searchable.map((c) => searchCondition(c, needle))) ?? FALSE;
   }
 
-  // Sort: empty values last in both directions, as on the client.
+  // Sort: empty values (null, and blank text) last in both directions, as on the client.
   const sort = request.sort.length ? request.sort : (options.defaultSort ?? []);
   const orderBy: SQL[] = [];
   for (const { field, desc: descending } of sort) {
     const spec = lookup(options, field, "sort");
-    if (!spec.notNull) orderBy.push(sql`(${spec.column} is null)`);
+    if (!spec.notNull) orderBy.push(sql`(${blank(spec.column, spec.type)})`);
     orderBy.push(descending ? desc(spec.column) : asc(spec.column));
   }
   if (options.tieBreaker)

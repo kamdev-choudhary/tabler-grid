@@ -25,21 +25,25 @@ export function columnStyle(column: GridTableColumn): CSSProperties {
   };
 }
 
-/** Shadow on the edge between pinned and scrolling columns. */
+/**
+ * Shadow on the edge between pinned and scrolling columns. Box shadows are physical, so the
+ * right-to-left variants mirror them: a start-pinned column's edge is on its left in RTL.
+ */
+const START_EDGE =
+  "shadow-[inset_-1px_0_0_var(--border),4px_0_6px_-4px_rgb(0_0_0/0.12)] rtl:shadow-[inset_1px_0_0_var(--border),-4px_0_6px_-4px_rgb(0_0_0/0.12)]";
+const END_EDGE =
+  "shadow-[inset_1px_0_0_var(--border),-4px_0_6px_-4px_rgb(0_0_0/0.12)] rtl:shadow-[inset_-1px_0_0_var(--border),4px_0_6px_-4px_rgb(0_0_0/0.12)]";
+
 export function pinnedEdgeClass(column: GridTableColumn): string {
   const pinned = column.getIsPinned();
   if (!pinned) return "";
   const table = column.table;
   if (pinned === "start") {
     const last = table.getStartVisibleLeafColumns().at(-1);
-    return last?.id === column.id
-      ? "shadow-[inset_-1px_0_0_var(--border),4px_0_6px_-4px_rgb(0_0_0/0.12)]"
-      : "";
+    return last?.id === column.id ? START_EDGE : "";
   }
   const first = table.getEndVisibleLeafColumns()[0];
-  return first?.id === column.id
-    ? "shadow-[inset_1px_0_0_var(--border),-4px_0_6px_-4px_rgb(0_0_0/0.12)]"
-    : "";
+  return first?.id === column.id ? END_EDGE : "";
 }
 
 export const ALIGN_CLASS = {

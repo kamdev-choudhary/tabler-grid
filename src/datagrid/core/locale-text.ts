@@ -1,6 +1,9 @@
 /**
  * Every word the grid shows or announces, so it can be translated with the `localeText` prop.
- * Counts arrive already formatted for the viewer's locale ("1,234"), as strings.
+ *
+ * Keys that name a number of things ("3 rows") take `(count: number, formatted: string)`: the
+ * number to choose a plural form with (`Intl.PluralRules`), and the same number already
+ * formatted for the grid's locale ("1,234") to show. Page numbers and ranges arrive formatted.
  */
 import { GRID_OPERATOR_LABELS, type GridFilterOperator } from "../contract.ts";
 import type { GridAggregation } from "../types/column.ts";
@@ -25,7 +28,7 @@ export interface GridLocaleText {
 
   // Filter panel
   filters: string;
-  filtersActive: (count: string) => string;
+  filtersActive: (count: number, formatted: string) => string;
   filterLogic: string;
   filterLogicAnd: string;
   filterLogicOr: string;
@@ -56,6 +59,12 @@ export interface GridLocaleText {
   collapseAll: string;
   chipAnd: string;
   chipOr: string;
+  /** A chip's value that hasn't been filled in yet. */
+  chipBlank: string;
+  /** A chip's "between" value. */
+  chipRange: (from: string, to: string) => string;
+  /** Between a chip's values ("is any of A, B"). */
+  chipListSeparator: string;
   clearFilters: string;
 
   // Columns menu
@@ -77,18 +86,26 @@ export interface GridLocaleText {
   exporting: string;
   exportingTooltip: string;
   exportFailed: string;
+  /** The export button's name after an export failed. */
+  exportFailedLabel: (problem: string) => string;
   exportCsv: string;
   exportExcel: string;
-  exportThisPage: (count: string) => string;
-  exportAllMatching: (count: string) => string;
-  exportAllFiltered: (count: string) => string;
-  exportSelected: (count: string) => string;
+  /** A menu item's accessible name: what it exports, and in which format. */
+  exportItem: (scope: string, format: string) => string;
+  /** File name (without extension) when the grid has no `exportFileName`. */
+  exportFileName: string;
+  exportThisPage: (count: number, formatted: string) => string;
+  exportAllMatching: (count: number, formatted: string) => string;
+  exportAllFiltered: (count: number, formatted: string) => string;
+  exportSelected: (count: number, formatted: string) => string;
 
   // Saved views
   savedViews: string;
   savedViewsNote: string;
   noSavedViews: string;
   deleteView: (name: string) => string;
+  /** The submenu holding one "delete" item per saved view. */
+  deleteViews: string;
   saveCurrentView: string;
   resetToDefault: string;
   saveViewTitle: string;
@@ -100,12 +117,13 @@ export interface GridLocaleText {
   close: string;
 
   // Footer
-  rowCount: (count: string) => string;
-  rowsLoaded: (loaded: string, total: string) => string;
+  rowCount: (count: number, formatted: string) => string;
+  /** The plural follows `total`. */
+  rowsLoaded: (loaded: number, total: number, loadedText: string, totalText: string) => string;
   noRows: string;
   paginationRange: (from: string, to: string, total: string) => string;
   filteredFrom: (total: string) => string;
-  footerSelected: (count: string) => string;
+  footerSelected: (count: number, formatted: string) => string;
   loadingMore: string;
   rowsPerPage: string;
   pageOf: (page: string, pageCount: string) => string;
@@ -117,8 +135,8 @@ export interface GridLocaleText {
 
   // Selection bar
   selectedRows: string;
-  selectionCount: (count: string, allMatching: boolean) => string;
-  selectAllMatching: (count: string) => string;
+  selectionCount: (count: number, formatted: string, allMatching: boolean) => string;
+  selectAllMatching: (count: number, formatted: string) => string;
   clearSelection: string;
 
   // Totals
@@ -127,6 +145,8 @@ export interface GridLocaleText {
   // Empty, error and no-match states
   errorTitle: string;
   errorDetail: string;
+  /** Banner above rows still on screen when loading new ones failed. */
+  refreshFailed: string;
   tryAgain: string;
   noMatchTitle: string;
   noMatchDetail: string;
@@ -162,7 +182,17 @@ export interface GridLocaleText {
   editCell: (column: string) => string;
   saveFailed: string;
   actionsFor: (row: string) => string;
+  /** How many rows a group row holds (shown as "(12)"). */
+  groupRowCount: (count: number, formatted: string) => string;
+
+  // Toolbar controls of the page's own (GridSelect)
+  selectPlaceholder: string;
 }
+
+const englishPlural = new Intl.PluralRules("en");
+/** "1 row", "2 rows". */
+const rows = (count: number, formatted: string) =>
+  `${formatted} ${englishPlural.select(count) === "one" ? "row" : "rows"}`;
 
 export const DEFAULT_LOCALE_TEXT: GridLocaleText = {
   yes: "Yes",
@@ -178,7 +208,7 @@ export const DEFAULT_LOCALE_TEXT: GridLocaleText = {
   refreshing: "Refreshing",
 
   filters: "Filters",
-  filtersActive: (count) => `Filters (${count} active)`,
+  filtersActive: (_count, formatted) => `Filters (${formatted} active)`,
   filterLogic: "How filters combine",
   filterLogicAnd: "Match all filters",
   filterLogicOr: "Match any filter",
@@ -207,6 +237,9 @@ export const DEFAULT_LOCALE_TEXT: GridLocaleText = {
   collapseAll: "Collapse all",
   chipAnd: "and",
   chipOr: "or",
+  chipBlank: "…",
+  chipRange: (from, to) => `${from} – ${to}`,
+  chipListSeparator: ", ",
   clearFilters: "Clear filters",
 
   columns: "Columns",
@@ -225,17 +258,21 @@ export const DEFAULT_LOCALE_TEXT: GridLocaleText = {
   exporting: "Exporting",
   exportingTooltip: "Exporting…",
   exportFailed: "The export failed.",
+  exportFailedLabel: (problem) => `Export failed: ${problem}`,
   exportCsv: "CSV",
   exportExcel: "Excel",
-  exportThisPage: (count) => `This page (${count} rows)`,
-  exportAllMatching: (count) => `All matching (${count} rows)`,
-  exportAllFiltered: (count) => `All filtered (${count} rows)`,
-  exportSelected: (count) => `Selected (${count} rows)`,
+  exportItem: (scope, format) => `${scope}, ${format}`,
+  exportFileName: "export",
+  exportThisPage: (count, formatted) => `This page (${rows(count, formatted)})`,
+  exportAllMatching: (count, formatted) => `All matching (${rows(count, formatted)})`,
+  exportAllFiltered: (count, formatted) => `All filtered (${rows(count, formatted)})`,
+  exportSelected: (count, formatted) => `Selected (${rows(count, formatted)})`,
 
   savedViews: "Saved views",
   savedViewsNote: "Saved in this browser",
   noSavedViews: "No saved views yet.",
   deleteView: (name) => `Delete view ${name}`,
+  deleteViews: "Delete a view",
   saveCurrentView: "Save current view…",
   resetToDefault: "Reset to default",
   saveViewTitle: "Save view",
@@ -247,12 +284,12 @@ export const DEFAULT_LOCALE_TEXT: GridLocaleText = {
   cancel: "Cancel",
   close: "Close",
 
-  rowCount: (count) => `${count} rows`,
-  rowsLoaded: (loaded, total) => `${loaded} of ${total} rows loaded`,
+  rowCount: rows,
+  rowsLoaded: (_loaded, total, loadedText, totalText) => `${loadedText} of ${rows(total, totalText)} loaded`,
   noRows: "No rows",
   paginationRange: (from, to, total) => `${from}–${to} of ${total}`,
   filteredFrom: (total) => `(filtered from ${total})`,
-  footerSelected: (count) => `· ${count} selected`,
+  footerSelected: (_count, formatted) => `· ${formatted} selected`,
   loadingMore: "Loading more…",
   rowsPerPage: "Rows per page",
   pageOf: (page, pageCount) => `Page ${page} of ${pageCount}`,
@@ -263,14 +300,16 @@ export const DEFAULT_LOCALE_TEXT: GridLocaleText = {
   lastPage: "Last page",
 
   selectedRows: "Selected rows",
-  selectionCount: (count, allMatching) => (allMatching ? `All ${count} selected` : `${count} selected`),
-  selectAllMatching: (count) => `Select all ${count}`,
+  selectionCount: (_count, formatted, allMatching) =>
+    allMatching ? `All ${formatted} selected` : `${formatted} selected`,
+  selectAllMatching: (_count, formatted) => `Select all ${formatted}`,
   clearSelection: "Clear",
 
   aggregations: { sum: "Total", avg: "Average", min: "Min", max: "Max", count: "Count" },
 
   errorTitle: "Couldn't load the rows",
   errorDetail: "Check your connection and try again.",
+  refreshFailed: "Couldn't refresh the rows.",
   tryAgain: "Try again",
   noMatchTitle: "No rows match",
   noMatchDetail: "Try different words, or remove some filters.",
@@ -303,6 +342,9 @@ export const DEFAULT_LOCALE_TEXT: GridLocaleText = {
   editCell: (column) => `Edit ${column}`,
   saveFailed: "Couldn't save this change.",
   actionsFor: (row) => `Actions for ${row}`,
+  groupRowCount: rows,
+
+  selectPlaceholder: "Select",
 };
 
 /**

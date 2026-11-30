@@ -27,15 +27,16 @@ export function toDate(value: unknown): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-/** Display text for a value. */
+/** Display text for a value. `locale` (the grid's `locale` prop) formats numbers and dates. */
 export function formatCellValue<T>(
   column: GridColumn<T>,
   value: unknown,
   row: T,
   text: BooleanText = DEFAULT_LOCALE_TEXT,
+  locale?: string,
 ): string {
   if (column.valueFormatter) return column.valueFormatter(value, row);
-  return formatByType(column, value, text);
+  return formatByType(column, value, text, locale);
 }
 
 /** A total (summary row, group rows): the column's aggregationFormatter, else its type's format. */
@@ -43,10 +44,11 @@ export function formatAggregate<T>(
   column: GridColumn<T>,
   value: unknown,
   text: BooleanText = DEFAULT_LOCALE_TEXT,
+  locale?: string,
 ): string {
   if (column.aggregationFormatter && typeof value === "number")
     return column.aggregationFormatter(value);
-  return formatByType(column, value, text);
+  return formatByType(column, value, text, locale);
 }
 
 /** Format without a row (aggregates, filter chips). `text` names booleans in the grid's language. */
@@ -54,20 +56,21 @@ export function formatByType<T>(
   column: GridColumn<T>,
   value: unknown,
   text: BooleanText = DEFAULT_LOCALE_TEXT,
+  locale?: string,
 ): string {
   if (value === null || value === undefined || value === "") return "";
   switch (columnType(column)) {
     case "number": {
       const n = typeof value === "number" ? value : Number(value);
-      return Number.isFinite(n) ? formatNumber(n) : String(value);
+      return Number.isFinite(n) ? formatNumber(n, 2, locale) : String(value);
     }
     case "date": {
       // A day ("2026-11-09") as it is; an instant as its day in the business's zone; both in
       // the business's date format.
       if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value))
-        return formatDate(value);
+        return formatDate(value, locale);
       const date = toDate(value);
-      return date ? formatDate(date) : String(value);
+      return date ? formatDate(date, locale) : String(value);
     }
     case "boolean":
       return value ? text.yes : text.no;

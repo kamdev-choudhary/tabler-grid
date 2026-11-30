@@ -190,15 +190,13 @@ export type GridRequest = {
   sort: GridSortItem[];
   filters: GridFilterModel;
   search: string;
-  /**
-   * The zone date filters on instants compare days in: the business's (set by the API's
-   * parseGrid, never taken from the query string). Left out: DEFAULT_TIME_ZONE.
-   */
-  timeZone?: string;
 };
 
-
-/** Turns a request into query-string parameters (what gridRequestSchema reads back). */
+/**
+ * Turns a request into query-string parameters (what gridRequestSchema reads back). Sort is
+ * written as `field:dir,field:dir`, so a sortable field name must not contain "," or ":"
+ * (gridRequestSchema refuses such a sort rather than misreading it).
+ */
 export function encodeGridRequest(
   request: GridRequest,
 ): Record<string, string> {
@@ -219,7 +217,6 @@ export function encodeGridRequest(
   return params;
 }
 
-/** One page of a server-side grid. */
 /**
  * Server grids count matching rows only up to this many, so a big table (email log, audit log)
  * isn't counted in full on every page; beyond it the grid says "10,000+" and filters narrow it.
@@ -227,12 +224,18 @@ export function encodeGridRequest(
  */
 export const GRID_COUNT_LIMIT = 10_000;
 
+/** One page of a server-side grid. */
 export type GridPage<TRow> = {
   rows: TRow[];
   /** Rows matching the filters and search, across all pages (at most GRID_COUNT_LIMIT). */
   rowCount: number;
   /** More than GRID_COUNT_LIMIT rows match; rowCount is then GRID_COUNT_LIMIT. */
   rowCountCapped?: boolean;
+  /**
+   * The endpoint didn't report a total (for example a list endpoint without `meta.total`).
+   * rowCount is then only the rows known so far: a lower bound, not the number of matches.
+   */
+  rowCountUnknown?: boolean;
   /** Whatever else the endpoint returned alongside the rows (counts, facets); handed to `onPageLoad`. */
   meta?: unknown;
 };
@@ -256,14 +259,27 @@ export function isFilterItemComplete(item: GridFilterItem): boolean {
   return value !== undefined && value !== null && value !== "";
 }
 
-const isBlank = (v: unknown) =>
+/** An empty cell or filter value: null, undefined, or text that is only whitespace. */
+export const isBlankValue = (v: unknown): boolean =>
   v === null || v === undefined || (typeof v === "string" && v.trim() === "");
 
-/** Local calendar day "YYYY-MM-DD" of a date value, or null. */
+/**
+ * Local calendar day "YYYY-MM-DD" of a date value, or null. A "YYYY-MM-DD" string is taken as
+ * it is, but only when that day exists ("2026-02-30" and "2026-13-45" are null).
+ */
 export function toDayKey(value: unknown): string | null {
-  if (isBlank(value)) return null;
-  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value))
-    return value;
+  if (isBlankValue(value)) return null;
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const [y, m, d] = value.split("-").map(Number) as [number, number, number];
+    // A round trip through a UTC date: an impossible day rolls over and no longer matches.
+    const check = new Date(0);
+    check.setUTCFullYear(y, m - 1, d);
+    return check.getUTCFullYear() === y &&
+      check.getUTCMonth() === m - 1 &&
+      check.getUTCDate() === d
+      ? value
+      : null;
+  }
   const date =
     value instanceof Date ? value : new Date(value as string | number);
   if (Number.isNaN(date.getTime())) return null;
@@ -273,8 +289,9 @@ export function toDayKey(value: unknown): string | null {
   return `${y}-${m}-${d}`;
 }
 
-const toNumber = (v: unknown) => {
-  if (isBlank(v)) return null;
+/** A finite number from a cell or filter value; blank or unparsable gives null. */
+export const toFilterNumber = (v: unknown): number | null => {
+  if (isBlankValue(v)) return null;
   const n = typeof v === "number" ? v : Number(v);
   return Number.isFinite(n) ? n : null;
 };
@@ -287,20 +304,20 @@ export function matchesFilterItem(
 ): boolean {
   const { operator } = item;
   if (operator === "isEmpty")
-    return isBlank(value) || (Array.isArray(value) && value.length === 0);
+    return isBlankValue(value) || (Array.isArray(value) && value.length === 0);
   if (operator === "isNotEmpty")
-    return !(isBlank(value) || (Array.isArray(value) && value.length === 0));
+    return !(isBlankValue(value) || (Array.isArray(value) && value.length === 0));
 
   switch (type) {
     case "number": {
-      const n = toNumber(value);
+      const n = toFilterNumber(value);
       if (operator === "between") {
-        const [from, to] = (item.value as [unknown, unknown]).map(toNumber);
+        const [from, to] = (item.value as [unknown, unknown]).map(toFilterNumber);
         return (
           n !== null && (from == null || n >= from) && (to == null || n <= to)
         );
       }
-      const target = toNumber(item.value);
+      const target = toFilterNumber(item.value);
       if (n === null || target === null) return operator === "neq";
       switch (operator) {
         case "eq":
@@ -347,7 +364,7 @@ export function matchesFilterItem(
     case "boolean":
       return Boolean(value) === (item.value === true || item.value === "true");
     case "select": {
-      const v = isBlank(value) ? null : String(value);
+      const v = isBlankValue(value) ? null : String(value);
       const list = Array.isArray(item.value) ? item.value.map(String) : [];
       switch (operator) {
         case "is":
@@ -363,7 +380,7 @@ export function matchesFilterItem(
       }
     }
     default: {
-      const text = isBlank(value) ? "" : String(value).toLocaleLowerCase();
+      const text = isBlankValue(value) ? "" : String(value).toLocaleLowerCase();
       const target = String(item.value ?? "").toLocaleLowerCase();
       switch (operator) {
         case "contains":

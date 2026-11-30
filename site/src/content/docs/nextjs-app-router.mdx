@@ -32,7 +32,11 @@ import { shipments } from "@/db/schema";
 import { ShipmentsGrid } from "./shipments-grid";
 
 export default async function ShipmentsPage() {
-  const rows = await db.select().from(shipments).orderBy(desc(shipments.shippedOn)).limit(5000);
+  const rows = await db
+    .select()
+    .from(shipments)
+    .orderBy(desc(shipments.shippedOn))
+    .limit(5000);
   return (
     <main>
       <h1>Shipments</h1>
