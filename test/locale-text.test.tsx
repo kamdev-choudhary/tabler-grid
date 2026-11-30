@@ -120,3 +120,28 @@ describe("localeText", () => {
     expect(mergeLocaleText(undefined)).toBe(DEFAULT_LOCALE_TEXT);
   });
 });
+
+describe("search with a locale", () => {
+  it("matches numbers as the grid shows them in that locale", async () => {
+    const { render: r, screen: s, waitFor: w } = await import("@testing-library/react");
+    const { default: userEvent } = await import("@testing-library/user-event");
+    const { DataGrid: Grid } = await import("../src/index.ts");
+    const user = userEvent.setup();
+    r(
+      <Grid
+        aria-label="Amounts"
+        locale="de-DE"
+        rows={[
+          { id: "1", amount: 1234.5 },
+          { id: "2", amount: 99 },
+        ]}
+        columns={[{ field: "amount", headerName: "Amount", type: "number", searchable: true }]}
+        getRowId={(row) => row.id}
+      />,
+    );
+    await user.click(s.getByRole("button", { name: /search/i }));
+    await user.type(s.getByRole("searchbox"), "1.234,5");
+    await w(() => expect(s.queryByText("99")).toBeNull());
+    expect(s.getByText("1.234,5")).toBeTruthy();
+  });
+});

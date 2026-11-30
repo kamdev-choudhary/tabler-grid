@@ -70,10 +70,13 @@ export function useGridData<T>(options: {
   onRefresh?: () => unknown;
   /** Search matches booleans by the words the grid shows for them. */
   text: BooleanText;
+  /** Search matches numbers and dates as shown, in this locale. */
+  locale?: string;
 }): GridData<T> {
   const { columns, rows, dataSource, paginationMode, state } = options;
   // The words, not the object: apps often pass localeText inline, a new object each render.
   const { yes, no } = options.text;
+  const { locale } = options;
   const mode = gridDataMode(options);
   const infinite = paginationMode === "infinite";
 
@@ -108,9 +111,9 @@ export function useGridData<T>(options: {
   const filtered = useMemo(
     () =>
       mode === "client"
-        ? filterRows(rows ?? NO_ROWS, columns, state.filters, state.search, { yes, no })
+        ? filterRows(rows ?? NO_ROWS, columns, state.filters, state.search, { yes, no }, locale)
         : NO_ROWS,
-    [mode, rows, columns, state.filters, state.search, yes, no],
+    [mode, rows, columns, state.filters, state.search, yes, no, locale],
   );
 
   // --- data source --------------------------------------------------------------------------

@@ -144,6 +144,7 @@ export function useDataGrid<T>(props: DataGridProps<T>): GridContextValue {
     onPageLoad: props.onPageLoad as ((page: GridPage<AnyRow>) => void) | undefined,
     onRefresh: props.onRefresh,
     text,
+    locale: props.locale,
   });
 
   const defs = useMemo(

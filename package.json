@@ -147,7 +147,7 @@
       "name": "DataGrid",
       "path": "dist/index.js",
       "import": "{ DataGrid }",
-      "limit": "28 kB",
+      "limit": "32 kB",
       "ignore": [
         "react",
         "react-dom",

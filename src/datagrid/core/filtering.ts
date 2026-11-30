@@ -18,6 +18,8 @@ export function filterRows<T>(
   filters: GridFilterModel,
   search: string,
   text: BooleanText = DEFAULT_LOCALE_TEXT,
+  /** Search matches numbers and dates as the grid shows them, in this locale. */
+  locale?: string,
 ): readonly T[] {
   const byField = new Map(columns.map((c) => [c.field, c]));
   const needle = search.trim().toLocaleLowerCase();
@@ -41,7 +43,7 @@ export function filterRows<T>(
       return false;
     if (!needle) return true;
     return searchable.some((column) =>
-      formatCellValue(column, getCellValue(column, row), row, text)
+      formatCellValue(column, getCellValue(column, row), row, text, locale)
         .toLocaleLowerCase()
         .includes(needle),
     );
