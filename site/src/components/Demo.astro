@@ -1,0 +1,15 @@
+---
+/** Reserves the grid's height while its island loads, so the page doesn't jump. */
+interface Props {
+  height?: number;
+  caption?: string;
+}
+const { height = 420, caption } = Astro.props;
+---
+
+<figure class="demo my-8">
+  <div style={`min-height:${height + 100}px`}>
+    <slot />
+  </div>
+  {caption && <figcaption class="mt-2 text-sm text-muted-foreground">{caption}</figcaption>}
+</figure>

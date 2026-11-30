@@ -1,0 +1,115 @@
+---
+title: Server-side data
+description: Load one page at a time from your API, with the sort, filters and search people choose in the grid.
+section: Guides
+order: 3
+---
+import Demo from "../../components/Demo.astro";
+import ServerDemo from "../../components/demos/ServerDemo.tsx";
+
+For large tables, pass a `dataSource` instead of `rows`. The grid asks for one page at a time and sends the page, page size, sort, filters and search with each request.
+
+<Demo height={460} caption="10,000 rows behind a pretend API with a 350 ms delay. Sort, filter and search run on the 'server'.">
+  <ServerDemo client:only="react" />
+</Demo>
+
+## The data source
+
+```tsx
+import { DataGrid, encodeGridRequest, type GridServerSource } from "tablergrid";
+
+const source: GridServerSource<Shipment> = {
+  queryKey: ["shipments"],
+  fetchRows: async (request, signal) => {
+    const params = new URLSearchParams(encodeGridRequest(request));
+    const res = await fetch(`/api/shipments?${params}`, { signal });
+    if (!res.ok) throw new Error("Couldn't load shipments.");
+    return res.json(); // { rows: Shipment[], rowCount: number }
+  },
+};
+
+<DataGrid dataSource={source} columns={columns} getRowId={(s) => s.id} />;
+```
+
+| Field | |
+| --- | --- |
+| `queryKey` | The TanStack Query key. The request is appended to it. Invalidate it to refresh the grid. |
+| `fetchRows` | Gets a [`GridRequest`](/tablergrid/docs/contract) and an `AbortSignal`, and returns a `GridPage`. Throwing shows the error state. |
+| `staleTime` | How long a page stays fresh, in milliseconds. Default 30 seconds. |
+| `maxPageSize` | The biggest page your API serves. "Export all" fetches pages of this size. Default 500. |
+
+The response is a `GridPage`:
+
+```ts
+type GridPage<Row> = {
+  rows: Row[];
+  rowCount: number;          // rows matching the filters and search, across all pages
+  rowCountCapped?: boolean;  // more than 10,000 match; the footer shows "10,000+"
+  meta?: unknown;            // anything else, handed to onPageLoad
+};
+```
+
+## On your API
+
+`encodeGridRequest` turns the request into query parameters: `page`, `pageSize`, `sort` (`field:asc,field:desc`), `filters` (JSON) and `search`. On the server, `gridRequestSchema` parses them back and checks them:
+
+```ts title="api/shipments.ts"
+import { gridRequestSchema } from "tablergrid/contract";
+
+export async function GET(req: Request) {
+  const request = gridRequestSchema.parse(Object.fromEntries(new URL(req.url).searchParams));
+  // request.page, request.pageSize, request.sort, request.filters, request.search
+  const { rows, rowCount } = await queryShipments(request);
+  return Response.json({ rows, rowCount });
+}
+```
+
+Only let people sort and filter by columns you've mapped to database fields, and always bind values as query parameters. [Request contract](/tablergrid/docs/contract) describes every field and filter operator.
+
+## Simple list endpoints
+
+Many APIs take `page`, `perPage`, `q`, `sort`, `dir` and one value per filter, and answer `{ data, meta: { total } }`. `listSource` adapts the grid to them:
+
+```tsx
+import { listSource, SERVER_FILTER_OPERATORS } from "tablergrid";
+
+const source = listSource<Contact>({
+  queryKey: ["contacts"],
+  fetch: (params, signal) =>
+    fetch(`/api/contacts?${new URLSearchParams(params as Record<string, string>)}`, { signal }).then((r) =>
+      r.json(),
+    ),
+  sortMap: { name: "last_name" },   // grid field → the API's sort name
+  filterMap: { status: "state" },   // grid field → the API's filter parameter
+});
+
+const columns = defineColumns<Contact>([
+  { field: "status", type: "select", options: STATUSES, filterOperators: SERVER_FILTER_OPERATORS },
+]);
+
+<DataGrid dataSource={source} enableFilterLogic={false} columns={columns} getRowId={(c) => c.id} />;
+```
+
+Such an endpoint can only apply "is" filters joined with AND. Limit filterable columns to `SERVER_FILTER_OPERATORS` and hide the AND/OR choice with `enableFilterLogic={false}`. Anything else is dropped with a console warning.
+
+## What changes on a server grid
+
+Only one page is in the browser, so:
+
+- Grouping and the totals row are off.
+- Shift-click selects a range within the page only. Selection keeps ids across pages.
+- `selectAllMatching` adds "Select all N", and bulk actions then get `allMatching: true`. Act on the query, not on `ids`.
+- Export offers this page or every matching row, up to 10,000, fetched page by page.
+
+## Watching requests
+
+`onRequestChange` gets each request as people change the view, for example to show counts elsewhere on the page. `onPageLoad` gets each page as it arrives, with its `meta`.
+
+```tsx
+<DataGrid
+  dataSource={source}
+  onRequestChange={(request) => setCurrentQuery(request)}
+  onPageLoad={(page) => setFacets(page.meta as Facets)}
+  {...rest}
+/>
+```

@@ -1,0 +1,53 @@
+---
+title: Saved views and URL state
+description: Let people save the way they set up a grid, and keep the grid's state in the address bar.
+section: Guides
+order: 9
+---
+
+## The grid's state
+
+Everything a person can change is plain JSON:
+
+```ts
+type GridState = {
+  sorting: { id: string; desc: boolean }[];
+  filters: GridFilterModel;
+  search: string;
+  columnVisibility: Record<string, boolean>;
+  columnOrder: string[];
+  columnPinning: { start: string[]; end: string[] };
+  columnSizing: Record<string, number>;
+  grouping: string[];
+  pagination: { pageIndex: number; pageSize: number };
+  density: "compact" | "standard" | "comfortable";
+};
+```
+
+`initialState` sets any part of it when the grid first renders. The rest comes from the columns' defaults.
+
+## Saved views
+
+Give the grid a `stateKey` and a bookmark button appears in the toolbar. People can save the current state under a name, switch between views, and delete them.
+
+```tsx
+<DataGrid stateKey="shipments" {...rest} />
+```
+
+Views are stored in this browser's `localStorage`, under the `stateKey`. Use a different key for each grid in your app. If storage is unavailable (some private windows, blocked site data), views aren't kept, and the grid keeps working.
+
+## State in the URL
+
+Add `syncUrl` to keep the state in the address bar, so links can be shared and a refresh keeps the view:
+
+```tsx
+<DataGrid stateKey="shipments" syncUrl {...rest} />
+```
+
+The URL gets `?shipments=<json>` with only what differs from the defaults. It's updated with `history.replaceState`, so changing a filter doesn't add a Back button entry, and router state is kept.
+
+State read from a URL or a saved view is checked before use: unknown columns are dropped and malformed filters are ignored.
+
+## Density
+
+The density menu offers compact, standard and comfortable rows. It's part of the state, so saved views and URLs keep it. Remove the menu with `enableDensity={false}`.

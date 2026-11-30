@@ -3,10 +3,10 @@ import { headerName } from "../core/format.ts";
 import type { ExportCell, ExportTable } from "./collect.ts";
 import { downloadBlob } from "./download.ts";
 
-/** Byte-order mark: tells Excel the file is UTF-8 (otherwise ₹ and Hindi names come out garbled). */
+/** Byte-order mark: tells Excel the file is UTF-8 (otherwise accented and non-Latin text comes out garbled). */
 const BOM = String.fromCharCode(0xfeff);
 
-/** CSV with a BOM, so Excel opens ₹ and Indian names correctly. */
+/** CSV with a BOM, so Excel opens non-ASCII text correctly. */
 export function exportCsv(data: ExportTable, fileName: string) {
   const lines = [
     data.columns.map((c) => csvField(headerName(c))).join(","),

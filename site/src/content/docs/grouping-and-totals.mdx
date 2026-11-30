@@ -1,0 +1,45 @@
+---
+title: Grouping and totals
+description: Group rows by one or more columns, with sums, averages, minimums, maximums and counts.
+section: Guides
+order: 7
+---
+import Demo from "../../components/Demo.astro";
+import GroupingDemo from "../../components/demos/GroupingDemo.tsx";
+
+<Demo height={460} caption="2,000 shipments grouped by carrier, with total weight and freight per group.">
+  <GroupingDemo client:only="react" />
+</Demo>
+
+## Grouping
+
+People group by a column from its menu (⋮ → **Group by**). Grouping by a second column nests the groups. A chip above the grid shows each grouping, with **Expand all** and **Collapse all**.
+
+To start grouped:
+
+```tsx
+<DataGrid initialState={{ grouping: ["carrier"] }} {...rest} />
+```
+
+Set `groupable: false` on columns where grouping makes no sense (ids, free text), or `enableGrouping={false}` to turn it off.
+
+Grouping works on client-side grids only, because a server grid has one page in the browser.
+
+## Totals
+
+`aggregation` adds a total to each group row and to a summary row at the bottom:
+
+```tsx
+{ field: "weightKg", type: "number", aggregation: "sum" },
+{ field: "freight", type: "number", aggregation: "avg", aggregationFormatter: (v) => money.format(v) },
+{ field: "id", aggregation: "count" },
+```
+
+| Aggregation | |
+| --- | --- |
+| `sum` | Adds the values. |
+| `avg` | The mean. |
+| `min`, `max` | The smallest or largest value. |
+| `count` | How many rows. |
+
+The summary row totals the rows that pass the filters and search, not only the current page. Totals use the column type's format; `valueFormatter` isn't used for them because it may read the row. Use `aggregationFormatter` instead.

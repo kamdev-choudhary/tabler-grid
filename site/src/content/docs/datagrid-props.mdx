@@ -1,0 +1,82 @@
+---
+title: DataGrid props
+description: Every prop of the DataGrid component.
+section: Reference
+order: 1
+---
+
+## Data
+
+| Prop | Type | Default | |
+| --- | --- | --- | --- |
+| `columns` | `GridColumn<Row>[]` | required | See [Column options](/tablergrid/docs/column-options). |
+| `getRowId` | `(row) => string` | required | A stable, unique id per row. |
+| `rows` | `Row[]` | | Client-side data: every row. |
+| `dataSource` | `GridServerSource<Row>` | | Server-side data, instead of `rows`. See [Server-side data](/tablergrid/docs/server-data). |
+| `loading` | `boolean` | `false` | Client-side grids: show skeleton rows. |
+| `error` | `unknown` | | Client-side grids: show an error with **Try again**. |
+| `onRefresh` | `() => unknown` | | Adds a refresh button; spins until a returned promise settles. |
+| `onRequestChange` | `(request: GridRequest) => void` | | Server grids: the request for what's on screen, on every change. |
+| `onPageLoad` | `(page: GridPage<Row>) => void` | | Server grids: each page as it arrives. |
+| `selectAllMatching` | `boolean` | `false` | Server grids: offer "Select all N" across pages. |
+
+## Pagination
+
+| Prop | Type | Default | |
+| --- | --- | --- | --- |
+| `paginationMode` | `"pages" \| "infinite"` | `"pages"` | Page controls, or load more while scrolling. |
+| `pageSizeOptions` | `number[]` | `[25, 50, 100]` | The rows-per-page choices. |
+| `resetPageKey` | `unknown` | | Back to the first page whenever this changes. |
+
+## Rows
+
+| Prop | Type | Default | |
+| --- | --- | --- | --- |
+| `checkboxSelection` | `boolean` | `false` | Adds a checkbox column. |
+| `isRowSelectable` | `(row) => boolean` | | Rows that return false can't be selected. |
+| `onSelectionChange` | `(selection: GridSelection<Row>) => void` | | Runs when the selection changes. |
+| `bulkActions` | `(selection) => ReactNode` | | Shown in a bar while rows are selected. |
+| `renderDetailPanel` | `(row) => ReactNode` | | Adds an expand toggle per row. |
+| `onRowClick` | `(row) => void` | | Clicking a row, or Enter on a cell that isn't editable. |
+| `getRowClassName` | `(row) => string \| undefined` | | Extra classes for a row. |
+| `onCellEdit` | `(edit: GridCellEdit<Row>) => void \| Promise<void>` | | Saves an edited cell. Throw to show an error and revert. |
+
+## Toolbar and features
+
+| Prop | Type | Default | |
+| --- | --- | --- | --- |
+| `toolbarActions` | `ReactNode` | | Your controls, on the start side of the toolbar. |
+| `searchPlaceholder` | `string` | `"Search…"` | |
+| `enableSearch` | `boolean` | `true` | |
+| `enableFilters` | `boolean` | `true` | |
+| `enableFilterLogic` | `boolean` | `true` | False hides the AND/OR choice. |
+| `enableColumnMenu` | `boolean` | `true` | The ⋮ menu on each header. |
+| `enableColumnReorder` | `boolean` | `true` | Drag headers to reorder. |
+| `enableGrouping` | `boolean` | `true` | Client-side grids only. |
+| `enableExport` | `boolean` | `true` | |
+| `enableDensity` | `boolean` | `true` | |
+| `exportFileName` | `string` | `"export"` | Without the extension. |
+| `externalFilter` | `{ active: boolean; clear: () => void }` | | Filtering done outside the grid, for "No rows match". |
+
+## State
+
+| Prop | Type | Default | |
+| --- | --- | --- | --- |
+| `initialState` | `Partial<GridState>` | | Starting sort, filters, grouping, visibility and so on. |
+| `stateKey` | `string` | | Turns on saved views, and names the URL parameter. |
+| `syncUrl` | `boolean` | `false` | Keep the state in the URL. Needs `stateKey`. |
+
+## Appearance
+
+| Prop | Type | Default | |
+| --- | --- | --- | --- |
+| `height` | `number \| string \| "fill"` | `560` | Height of the scrolling area. `"fill"` ends at the bottom of the window. |
+| `className` | `string` | | Classes for the outer box. |
+| `aria-label` | `string` | | The grid's accessible name. |
+| `emptyTitle` | `string` | `"Nothing here yet"` | Shown when there are no rows at all. |
+| `emptyMessage` | `ReactNode` | | A line under the title. |
+| `emptyAction` | `ReactNode` | | A button under the message. |
+
+## Types
+
+All of these are exported from `tablergrid`: `DataGridProps`, `GridColumn`, `GridCellParams`, `GridOption`, `GridAlign`, `GridAggregation`, `GridState`, `GridDensity`, `GridPaginationMode`, `GridSortItem`, `GridSavedView`, `GridSelection`, `GridCellEdit`, `GridServerSource`, `GridRequest`, `GridPage`, `GridFilterItem`, `GridFilterModel`, `RowAction` and `GridIcon`.

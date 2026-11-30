@@ -1,0 +1,79 @@
+---
+title: Row actions and icons
+description: Add a ⋯ menu to each row, put your own controls in the toolbar, and use the grid's icons.
+section: Guides
+order: 10
+---
+
+## A menu per row
+
+`actionsColumn` adds a 48 px column, pinned to the start, with a ⋯ menu:
+
+```tsx
+import { actionsColumn, defineColumns } from "tablergrid";
+import { IconTrash2 } from "tablergrid/icons";
+
+const columns = defineColumns<Shipment>([
+  actionsColumn<Shipment>({
+    label: (row) => row.id, // screen readers hear "Actions for SHP-10001"
+    items: (row) => [
+      { label: "Open", onSelect: () => open(row) },
+      { label: "Duplicate", onSelect: () => duplicate(row), disabled: row.status === "cancelled" },
+      { label: "Delete", icon: IconTrash2, destructive: true, separatorBefore: true, onSelect: () => remove(row) },
+    ],
+  }),
+  // …the other columns
+]);
+```
+
+A row whose `items` returns an empty list shows no button. Leave the column out entirely when the person can't act on rows:
+
+```tsx
+defineColumns<Shipment>([...(canEdit ? [actionsColumn<Shipment>({ label, items })] : []), ...rest]);
+```
+
+## Icons
+
+An action's `icon` can be an icon component or an element:
+
+```tsx
+import { IconTrash } from "@tabler/icons-react";
+import { Trash2 } from "lucide-react";
+
+{ label: "Delete", icon: IconTrash, onSelect }        // a component: drawn at 16 px with the grid's stroke
+{ label: "Delete", icon: Trash2, onSelect }           // lucide works too
+{ label: "Delete", icon: <MyTrashSvg />, onSelect }   // an element is drawn as it is
+```
+
+`renderGridIcon(icon, size)` draws any of these the same way, for your own toolbar buttons.
+
+The grid's own icons are exported from `tablergrid/icons`. Each one is a separate export, so you only ship the ones you import. See [Icons](/tablergrid/docs/icons).
+
+## Your controls in the toolbar
+
+`toolbarActions` puts your buttons, tabs or selects on the start side of the toolbar. The grid's own controls stay on the end side.
+
+```tsx
+import { DataGrid, GridSelect } from "tablergrid";
+
+<DataGrid
+  toolbarActions={
+    <>
+      <Button onClick={create}>New shipment</Button>
+      <GridSelect
+        aria-label="Carrier"
+        value={carrier}
+        onValueChange={setCarrier}
+        options={[{ value: "all", label: "All carriers" }, ...CARRIERS]}
+      />
+    </>
+  }
+  {...rest}
+/>;
+```
+
+`GridSelect` is a compact select that matches the toolbar's height.
+
+## Turning toolbar controls off
+
+`enableSearch`, `enableFilters`, `enableExport`, `enableDensity`, `enableGrouping`, `enableColumnMenu` and `enableColumnReorder` each default to `true`.

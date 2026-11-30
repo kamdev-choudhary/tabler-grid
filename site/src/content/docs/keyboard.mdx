@@ -1,0 +1,34 @@
+---
+title: Keyboard and accessibility
+description: The keyboard map, and how the grid works with screen readers.
+section: Guides
+order: 11
+---
+
+## Keys
+
+Click a cell, or Tab into the grid, and the keyboard moves between cells like a spreadsheet.
+
+| Key | Does |
+| --- | --- |
+| Arrow keys | Move one cell |
+| Page Up, Page Down | Move one screen of rows |
+| Home, End | First or last cell in the row |
+| Ctrl+Home, Ctrl+End (⌘ on Mac) | First cell of the first row, or last cell of the last row |
+| Enter, F2 | Edit the cell; on a group row, expand or collapse it; otherwise run `onRowClick` |
+| Space | Select or deselect the row |
+| Escape | Cancel an edit; close a menu |
+| Enter, Tab (while editing) | Save the edit |
+
+Header menus, the filter panel and the toolbar menus work with the keyboard too: arrows move through items, Enter chooses, Escape closes and returns focus.
+
+## Screen readers
+
+- The grid uses ARIA grid roles (`grid`, `row`, `columnheader`, `gridcell`), so screen readers announce rows and columns. Rows are `div`s because virtualization and sticky pinned columns don't work with `<table>` markup.
+- Give each grid a name with `aria-label`.
+- Sorted headers set `aria-sort`. Icon-only buttons have labels, and row action menus are named after the row.
+- Errors, empty states and "No rows match" are announced in text, with a next step.
+
+## Motion
+
+Menu and panel animations are short and respect the operating system's reduced motion setting when your app's CSS does. Spinners only show while something is loading or saving.

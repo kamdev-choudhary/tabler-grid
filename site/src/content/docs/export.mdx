@@ -1,0 +1,42 @@
+---
+title: Export
+description: Download CSV or Excel files of what's shown, the selection, or every matching row.
+section: Guides
+order: 8
+---
+
+The export button in the toolbar offers CSV and Excel (`.xlsx`) and lets people choose which rows:
+
+| Client-side grid | Server-side grid |
+| --- | --- |
+| All filtered rows | This page |
+| Selected rows | Every matching row, up to 10,000 |
+| | Selected rows |
+
+Exports include the visible columns in their current order, with the current sort and filters.
+
+```tsx
+<DataGrid exportFileName="shipments-2026" {...rest} />  {/* shipments-2026.csv */}
+<DataGrid enableExport={false} {...rest} />
+```
+
+## Values in the file
+
+- **Excel** files keep types: numbers are numbers, dates are dates, and booleans are TRUE or FALSE, so totals and filters work in Excel.
+- **CSV** files are UTF-8 with a byte-order mark, so Excel opens accented and non-Latin text correctly.
+- Text that starts with `=`, `+`, `-` or `@` gets a leading `'` in CSV files, so a spreadsheet shows it instead of running it as a formula. Numbers such as `-500` stay numbers.
+
+Per column:
+
+```tsx
+{ field: "actions", exportable: false },
+{ field: "customer", exportValue: (row) => `${row.customer} (${row.customerId})` },
+```
+
+`exportValue` replaces the raw value in the file. Without it, the file gets the raw value (typed) in Excel and the formatted text in CSV.
+
+## Bundle size
+
+The Excel writer (`write-excel-file`) loads the first time someone exports to Excel, so it isn't part of your page's initial JavaScript.
+
+To build CSV yourself, `csvField(value, isText)` quotes and escapes one field the same way the grid does.

@@ -1,0 +1,153 @@
+---
+import { Code } from "astro:components";
+import CopyCommand from "../components/CopyCommand.astro";
+import ShipmentsDemo from "../components/demos/ShipmentsDemo.tsx";
+import Base from "../layouts/Base.astro";
+import { url } from "../lib.ts";
+
+const FEATURES: [string, string, string][] = [
+  ["Data", "All rows in memory, server pages, or infinite scroll.", "docs/server-data"],
+  ["Sorting", "Click a header; Shift-click to sort by more columns.", "docs/sorting-filtering-search"],
+  ["Filtering", "Operators per type, joined with AND or OR.", "docs/sorting-filtering-search"],
+  ["Columns", "Show, hide, drag to reorder, resize, and pin to either edge.", "docs/columns"],
+  ["Selection", "Checkboxes with Shift ranges, bulk actions and a detail panel per row.", "docs/selection"],
+  ["Grouping", "Group by one or more columns with totals per group.", "docs/grouping-and-totals"],
+  ["Editing", "Double-click to edit, with validation and async saves that revert on error.", "docs/editing"],
+  ["Export", "CSV and Excel with typed cells: shown rows, the selection, or every match.", "docs/export"],
+  ["State", "Density, saved views, and the whole grid state in the URL.", "docs/saved-views-and-url"],
+  ["Keyboard", "Arrows, Home and End, Page Up and Down, Enter or F2 to edit.", "docs/keyboard"],
+];
+
+const usage = `import { DataGrid, defineColumns } from "tablergrid";
+
+const columns = defineColumns<Shipment>([
+  { field: "id", headerName: "Shipment", pinned: "start" },
+  { field: "status", type: "select", options: STATUS_OPTIONS },
+  { field: "shippedOn", type: "date" },
+  { field: "freight", type: "number", aggregation: "sum" },
+]);
+
+<DataGrid rows={shipments} columns={columns} getRowId={(s) => s.id} />;`;
+---
+
+<Base
+  title="tablergrid · a React data grid"
+  description="A virtualized React data grid: sorting, filters, grouping, inline editing, pinned columns, CSV and Excel export, saved views and server-side data. Built on TanStack Table, Base UI and Tailwind CSS."
+  current="home"
+>
+  <main>
+    <section class="relative">
+      <div aria-hidden="true" class="sheet absolute inset-0 -z-10 opacity-70"></div>
+      <div class="mx-auto max-w-7xl px-4 pt-14 pb-12 sm:px-6 sm:pt-20">
+        <h1
+          class="max-w-4xl font-display text-[clamp(2.75rem,7vw,5.5rem)] leading-[0.95] font-extrabold tracking-[-0.035em] text-balance"
+        >
+          Every list in your app, one grid.
+        </h1>
+        <p class="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+          A React data grid with sorting, filters, grouping, inline editing, pinned columns, CSV and Excel
+          export, saved views and server-side data. Built on TanStack Table and Base UI, styled with
+          Tailwind CSS, and only the parts you import end up in your bundle.
+        </p>
+        <div class="mt-8 flex flex-wrap items-center gap-3">
+          <CopyCommand command="pnpm add tablergrid" />
+          <a
+            href={url("docs/installation")}
+            class="inline-flex h-11 items-center rounded-lg bg-ink px-5 text-sm font-semibold text-paper hover:opacity-90"
+            >Read the docs</a
+          >
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="Live demo" class="mx-auto max-w-7xl px-4 sm:px-6">
+      <p class="mb-3 max-w-3xl text-sm text-muted-foreground">
+        A real grid with 10,000 shipments, running in this page. Shift-click headers to sort by several
+        columns, group by carrier from a column menu, double-click a weight to edit it, or export what
+        you see.
+      </p>
+      <div style="min-height:700px">
+        <ShipmentsDemo client:only="react" />
+      </div>
+    </section>
+
+    <section aria-labelledby="features" class="mx-auto max-w-7xl px-4 py-24 sm:px-6">
+      <h2 id="features" class="font-display text-4xl font-bold tracking-tight">What's in the box</h2>
+      <dl class="mt-10 grid gap-x-12 border-t border-rule sm:grid-cols-2">
+        {
+          FEATURES.map(([term, text, href]) => (
+            <div class="grid grid-cols-[7rem_1fr] gap-4 border-b border-rule py-4">
+              <dt class="font-semibold">
+                <a href={url(href)} class="hover:text-cobalt">
+                  {term}
+                </a>
+              </dt>
+              <dd class="text-muted-foreground">{text}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+
+    <section aria-labelledby="usage" class="border-t border-rule">
+      <div
+        class="mx-auto grid max-w-7xl gap-10 px-4 py-24 sm:px-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]"
+      >
+        <div>
+          <h2 id="usage" class="font-display text-4xl font-bold tracking-tight">Columns in, grid out</h2>
+          <p class="mt-4 text-muted-foreground">
+            Columns are typed against your row. The type sets filtering, sorting, alignment, formatting,
+            the editor and the export format, so most columns are one line.
+          </p>
+          <p class="mt-4">
+            <a class="font-medium text-cobalt underline underline-offset-3" href={url("docs/columns")}
+              >Every column option</a
+            >
+          </p>
+        </div>
+        <Code code={usage} lang="tsx" themes={{ light: "github-light", dark: "github-dark-dimmed" }} defaultColor={false} />
+      </div>
+    </section>
+
+    <section aria-labelledby="small" class="border-t border-rule">
+      <div
+        class="mx-auto grid max-w-7xl gap-10 px-4 py-24 sm:px-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]"
+      >
+        <div>
+          <h2 id="small" class="font-display text-4xl font-bold tracking-tight">Pay for what you import</h2>
+          <p class="mt-4 text-muted-foreground">
+            Every module ships as its own ES file and the package has no side effects, so your bundler
+            keeps only what you use. The Excel writer loads the first time someone exports, and the zod
+            schemas for your API live in a separate entry point.
+          </p>
+        </div>
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="border-b border-rule text-start">
+              <th class="py-2 pe-4 text-start font-semibold">You import</th>
+              <th class="py-2 text-end font-semibold">Added to your bundle</th>
+            </tr>
+          </thead>
+          <tbody class="tabular-nums">
+            <tr class="border-b border-rule">
+              <td class="py-3 pe-4"><code class="font-mono">defineColumns</code></td>
+              <td class="py-3 text-end">under 1 KB</td>
+            </tr>
+            <tr class="border-b border-rule">
+              <td class="py-3 pe-4"><code class="font-mono">encodeGridRequest</code></td>
+              <td class="py-3 text-end">2 KB</td>
+            </tr>
+            <tr class="border-b border-rule">
+              <td class="py-3 pe-4"><code class="font-mono">DataGrid</code></td>
+              <td class="py-3 text-end">88 KB, plus TanStack Table, Virtual and Base UI</td>
+            </tr>
+            <tr class="border-b border-rule">
+              <td class="py-3 pe-4">Excel export</td>
+              <td class="py-3 text-end">loaded on first use</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</Base>

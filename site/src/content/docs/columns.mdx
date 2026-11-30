@@ -1,0 +1,100 @@
+---
+title: Columns
+description: Define columns once, typed against your row. The column type drives sorting, filtering, formatting, editing and export.
+section: Guides
+order: 1
+---
+
+## Defining columns
+
+`defineColumns` takes a list of columns and checks each one against your row type. It returns the list unchanged.
+
+```tsx
+import { defineColumns } from "tablergrid";
+
+const columns = defineColumns<Invoice>([
+  { field: "number", headerName: "Invoice", pinned: "start", width: 120 },
+  { field: "customer", headerName: "Customer" },
+  { field: "issuedOn", headerName: "Issued", type: "date" },
+  { field: "total", type: "number", aggregation: "sum" },
+  { field: "paid", type: "boolean" },
+]);
+```
+
+Only `field` is required. Without a `valueGetter`, the grid reads `row[field]`. Define columns outside the component, or in a `useMemo`, so they keep the same identity between renders.
+
+## Column types
+
+| Type | Value | Sorts | Filter operators | Default editor |
+| --- | --- | --- | --- | --- |
+| `text` (default) | string | A to Z, ignoring case and accents, with numbers in natural order (2 before 10) | contains, does not contain, equals, does not equal, starts with, ends with, is empty, is not empty | text field |
+| `number` | number | numerically | =, ≠, >, ≥, &lt;, ≤, between, is empty, is not empty | number field |
+| `date` | `"2026-11-09"`, an ISO timestamp or a `Date` | by time | is on, is not on, is before, is after, is on or before, is on or after, between, is empty, is not empty | date field |
+| `select` | one of `options[].value` | by option label | is, is not, is any of, is none of, is empty, is not empty | select |
+| `boolean` | `true` or `false` | false first | is | select |
+
+Empty values (`null`, `undefined`, `""`) sort last in both directions.
+
+Numbers align to the end of the cell and use the viewer's locale. A `"2026-11-09"` day is shown as that calendar day in every time zone; a timestamp is shown as its local day.
+
+## Computed values
+
+`valueGetter` computes a value from the row. The grid sorts, filters, searches and exports that value.
+
+```tsx
+{
+  field: "margin",
+  type: "number",
+  valueGetter: (row) => row.revenue - row.cost,
+}
+```
+
+## Formatting and custom cells
+
+`valueFormatter` turns a value into text. That text is shown, searched and used in CSV files.
+
+```tsx
+const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+{
+  field: "total",
+  type: "number",
+  valueFormatter: (value) => money.format(Number(value)),
+  aggregationFormatter: (sum) => money.format(sum), // totals have no row, so they need their own
+}
+```
+
+`renderCell` draws anything. It gets the row, the raw `value` and the `formatted` text:
+
+```tsx
+{
+  field: "status",
+  type: "select",
+  options: STATUS_OPTIONS,
+  renderCell: ({ row, formatted }) => <StatusPill tone={row.status}>{formatted}</StatusPill>,
+}
+```
+
+A column that only holds buttons should set `exportable: false`, `sortable: false` and `filterable: false`. For a row's ⋯ menu, use [`actionsColumn`](/tablergrid/docs/row-actions-and-icons).
+
+## Width, alignment and pinning
+
+| Option | Default | |
+| --- | --- | --- |
+| `width` | 160 | In pixels. People can drag the header edge to resize; double-click resets it. |
+| `minWidth`, `maxWidth` | | Limits for resizing. |
+| `align` | `end` for numbers, `start` otherwise | `start`, `center` or `end`. |
+| `pinned` | | `start` or `end` keeps the column in view while the rest scrolls. |
+| `hidden` | `false` | Starts hidden. People can show it from the Columns menu. |
+
+## Turning features off per column
+
+Each of these defaults to `true`: `sortable`, `filterable`, `hideable`, `resizable`, `pinnable`, `groupable` and `exportable`. `searchable` defaults to `true` for text and select columns only.
+
+To limit the filter operators, list the ones you want:
+
+```tsx
+{ field: "country", type: "select", options: COUNTRIES, filterOperators: ["is", "isAnyOf"] }
+```
+
+See [Column options](/tablergrid/docs/column-options) for every option.

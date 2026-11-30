@@ -1,0 +1,79 @@
+---
+title: Client-side data
+description: Pass every row to the grid and let it sort, filter, group and page them in the browser.
+section: Guides
+order: 2
+---
+
+When you have all the rows, pass them as `rows`. The grid does everything else in the browser.
+
+```tsx
+<DataGrid rows={orders} columns={columns} getRowId={(o) => o.id} />
+```
+
+This works well up to tens of thousands of rows. Only the visible rows are rendered.
+
+## Loading and errors
+
+When you fetch rows yourself, tell the grid while you wait or when the fetch fails:
+
+```tsx
+const { data, isPending, error, refetch } = useQuery({ queryKey: ["orders"], queryFn: fetchOrders });
+
+<DataGrid
+  rows={data ?? []}
+  loading={isPending}
+  error={error}
+  onRefresh={refetch}
+  columns={columns}
+  getRowId={(o) => o.id}
+/>;
+```
+
+- `loading` shows skeleton rows.
+- `error` shows the error's message and a **Try again** button that calls `onRefresh`.
+- `onRefresh` also adds a refresh button to the toolbar. It spins until a returned promise settles.
+
+## Empty states
+
+With no rows at all, the grid shows "Nothing here yet". Change it, and offer the next step:
+
+```tsx
+<DataGrid
+  rows={[]}
+  emptyTitle="No invoices yet"
+  emptyMessage="Invoices you send show up here."
+  emptyAction={<Button onClick={create}>Create an invoice</Button>}
+  {...rest}
+/>
+```
+
+When filters or search hide every row, the grid says "No rows match" and offers to clear them.
+
+## Pages or infinite scroll
+
+By default the grid shows pages of 25, 50 or 100 rows. Change the choices with `pageSizeOptions`, or load more rows as people scroll:
+
+```tsx
+<DataGrid paginationMode="infinite" {...rest} />
+<DataGrid pageSizeOptions={[10, 20, 50]} {...rest} />
+```
+
+## Changing rows
+
+The grid shows whatever `rows` you pass. To change a row, update your state and pass the new array. The grid keeps its sort, filters, selection and scroll position, because rows are matched by `getRowId`.
+
+## Filtering outside the grid
+
+If your page narrows the rows itself, for example with tabs, tell the grid so its empty state and page reset behave:
+
+```tsx
+<DataGrid
+  rows={rows.filter((r) => tab === "all" || r.status === tab)}
+  resetPageKey={tab}
+  externalFilter={{ active: tab !== "all", clear: () => setTab("all") }}
+  {...rest}
+/>
+```
+
+`resetPageKey` returns to the first page whenever it changes. `externalFilter` makes "No rows match" count your filter, and its **Clear** button resets it.

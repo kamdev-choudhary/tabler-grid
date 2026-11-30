@@ -1,0 +1,97 @@
+---
+title: Request contract
+description: What a server grid sends to your API, how to parse it, and how to answer.
+section: Reference
+order: 3
+---
+
+`tablergrid/contract` holds everything your API needs and no React. Its types and helpers have no dependencies; the zod schemas need `zod` 4 installed.
+
+```ts
+import {
+  gridRequestSchema,
+  matchesFilterModel,
+  GRID_FILTER_OPERATORS,
+  type GridRequest,
+  type GridPage,
+} from "tablergrid/contract";
+```
+
+## The request
+
+```ts
+type GridRequest = {
+  page: number;          // 0-based
+  pageSize: number;      // 1 to 500
+  sort: { field: string; desc: boolean }[];   // up to 5, in order
+  filters: {
+    logic: "and" | "or";
+    items: { field: string; operator: GridFilterOperator; value?: GridFilterValue }[]; // up to 20
+  };
+  search: string;        // trimmed, up to 200 characters
+};
+```
+
+## On the wire
+
+`encodeGridRequest(request)` (from `tablergrid`) turns a request into string parameters:
+
+| Parameter | Example | |
+| --- | --- | --- |
+| `page` | `2` | 0-based. |
+| `pageSize` | `50` | |
+| `sort` | `shippedOn:desc,customer:asc` | Left out when unsorted. |
+| `filters` | `{"logic":"and","items":[{"field":"status","operator":"is","value":"delayed"}]}` | JSON. Left out when empty; unfinished conditions are dropped. |
+| `search` | `rotterdam` | Left out when empty. |
+
+`gridRequestSchema.parse(params)` turns them back into a `GridRequest`. It coerces numbers, applies defaults, and rejects unknown operators, oversized values and malformed JSON with a `ZodError`.
+
+## The response
+
+```ts
+type GridPage<Row> = {
+  rows: Row[];
+  rowCount: number;          // matches across all pages, at most GRID_COUNT_LIMIT (10,000)
+  rowCountCapped?: boolean;  // true when more than that match
+  meta?: unknown;            // anything else; handed to onPageLoad
+};
+```
+
+Counting every match on a big table is slow. Count up to 10,000 and set `rowCountCapped`; the footer then shows "10,000+".
+
+## Filter values
+
+| Operators | `value` |
+| --- | --- |
+| `isEmpty`, `isNotEmpty` | none |
+| `between` | `[from, to]`; either end may be `null` for an open range |
+| `isAnyOf`, `isNoneOf` | a list |
+| `is` on a boolean column | `true` or `false` |
+| everything else | one string or number |
+
+Date values are days, as `"2026-11-09"`.
+
+## Applying filters in memory
+
+`matchesFilterModel(model, getValue, getType)` evaluates a filter model against one row, the same way client-side grids do. It's handy for small in-memory APIs and tests:
+
+```ts
+const types = { status: "select", weightKg: "number", shippedOn: "date" } as const;
+const matching = rows.filter((row) =>
+  matchesFilterModel(request.filters, (field) => row[field], (field) => types[field]),
+);
+```
+
+For a database, translate each operator to SQL yourself, map grid fields to known columns, and bind every value as a parameter.
+
+## Constants and schemas
+
+| Export | |
+| --- | --- |
+| `gridRequestSchema` | Parses query parameters into a `GridRequest`. |
+| `gridFilterModelSchema`, `gridFilterItemSchema`, `gridSortItemSchema` | The parts on their own. |
+| `parseFilterModel(input)` | Checks a filter model without zod; returns `null` if it doesn't match. |
+| `GRID_FILTER_OPERATORS` | The operators of each column type. |
+| `GRID_OPERATOR_LABELS` | What the filter panel calls each operator. |
+| `GRID_MAX_PAGE_SIZE` | 500. |
+| `GRID_COUNT_LIMIT` | 10,000. |

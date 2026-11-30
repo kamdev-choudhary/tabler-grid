@@ -1,0 +1,32 @@
+---
+interface Props {
+  command: string;
+}
+const { command } = Astro.props;
+---
+
+<button
+  type="button"
+  data-copy={command}
+  class="copy-command inline-flex h-11 items-center gap-3 rounded-lg border border-input bg-card px-4 font-mono text-sm hover:border-cobalt"
+  aria-label={`Copy "${command}"`}
+>
+  <span class="text-muted-foreground select-none">$</span>
+  {command}
+  <span data-label class="w-12 text-end font-sans text-xs text-muted-foreground">Copy</span>
+</button>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>(".copy-command")) {
+    button.addEventListener("click", async () => {
+      const label = button.querySelector("[data-label]")!;
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy ?? "");
+        label.textContent = "Copied";
+      } catch {
+        label.textContent = "Select it";
+      }
+      setTimeout(() => (label.textContent = "Copy"), 1500);
+    });
+  }
+</script>

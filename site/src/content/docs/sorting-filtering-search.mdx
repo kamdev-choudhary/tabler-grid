@@ -1,0 +1,61 @@
+---
+title: Sorting, filtering and search
+description: How people narrow and order rows, and how to set the starting sort and filters.
+section: Guides
+order: 4
+---
+
+## Sorting
+
+Click a header to sort by that column: ascending first, then descending, then unsorted. Shift-click another header to add it as a second sort; a small number shows each column's place in the order. The column menu (⋮) also has **Sort ascending** and **Sort descending**.
+
+To start sorted:
+
+```tsx
+<DataGrid initialState={{ sorting: [{ id: "shippedOn", desc: true }] }} {...rest} />
+```
+
+Set `sortable: false` on a column to stop it from being sorted.
+
+## Filtering
+
+The filter button in the toolbar opens the filter panel. Each condition picks a column, an operator and a value; the operators come from the column's [type](/tablergrid/docs/columns#column-types). Conditions are joined with **AND** or **OR**. Active filters show as chips above the grid, and a funnel icon marks filtered headers.
+
+To start filtered:
+
+```tsx
+<DataGrid
+  initialState={{
+    filters: {
+      logic: "and",
+      items: [
+        { field: "status", operator: "isAnyOf", value: ["delayed", "booked"] },
+        { field: "weightKg", operator: "between", value: [1000, 5000] },
+      ],
+    },
+  }}
+  {...rest}
+/>
+```
+
+| Operator kind | Value |
+| --- | --- |
+| `isEmpty`, `isNotEmpty` | none |
+| `between` | `[from, to]` |
+| `isAnyOf`, `isNoneOf` | a list |
+| every other operator | one value |
+
+Text filters ignore case. Date filters compare calendar days. A condition that isn't filled in yet is ignored, not treated as matching nothing.
+
+To hide the AND/OR choice (for example, when your API only supports AND), pass `enableFilterLogic={false}`. To remove filtering altogether, pass `enableFilters={false}`, or set `filterable: false` on single columns.
+
+## Search
+
+The search box looks for the text in every searchable column at once: text and select columns by default. It searches the formatted text, so a select column matches its labels. Change which columns count with `searchable`:
+
+```tsx
+{ field: "id", searchable: true },
+{ field: "notes", searchable: false },
+```
+
+`searchPlaceholder` sets the hint, and `enableSearch={false}` removes the box. On server grids the search text is sent to your API as `search`, and typing is debounced.

@@ -1,0 +1,34 @@
+---
+title: Introduction
+description: What tablergrid is, what it's built on, and when to reach for it.
+section: Getting started
+order: 1
+---
+import Demo from "../../components/Demo.astro";
+import BasicDemo from "../../components/demos/BasicDemo.tsx";
+
+tablergrid is a data grid for React. You give it rows and a list of columns, and it gives people sorting, filtering, search, column controls, selection, grouping, totals, inline editing, export and saved views, with a keyboard model that works like a spreadsheet's.
+
+<Demo height={420} caption="500 rows and the default settings. Try the column menus, the filter panel and the export menu.">
+  <BasicDemo client:only="react" />
+</Demo>
+
+## What it's built on
+
+- **[TanStack Table v9](https://tanstack.com/table)** holds the state and the row models: sorting, filtering, grouping, pagination and selection.
+- **[TanStack Virtual](https://tanstack.com/virtual)** renders only the rows on screen, so 10,000 rows scroll as smoothly as 10.
+- **[Base UI](https://base-ui.com)** provides the menus, popovers, selects and tooltips, with their focus handling and screen reader support.
+- **[TanStack Query](https://tanstack.com/query)** loads server pages. Your app provides the `QueryClient`.
+- **[Tailwind CSS v4](https://tailwindcss.com)** classes style everything, using the same color tokens as shadcn/ui. You don't need Tailwind in your app; see [Styling](/tablergrid/docs/styling).
+
+## When to use it
+
+Use it for lists of records in an app: orders, customers, bookings, invoices. Each column has a type (`text`, `number`, `date`, `select` or `boolean`), and the type decides how it sorts, filters, formats, edits and exports.
+
+It isn't a spreadsheet. There are no formulas, cell ranges or freeform cells, and every row follows the same columns.
+
+## Next steps
+
+1. [Install it](/tablergrid/docs/installation) and add the styles.
+2. Learn how [columns](/tablergrid/docs/columns) work.
+3. Pick your data model: [all rows in memory](/tablergrid/docs/client-data) or [pages from a server](/tablergrid/docs/server-data).

@@ -1,0 +1,63 @@
+---
+title: Column options
+description: Every option of a GridColumn.
+section: Reference
+order: 2
+---
+
+## Identity and content
+
+| Option | Type | Default | |
+| --- | --- | --- | --- |
+| `field` | `string` | required | Unique id. Also the property read from the row when there's no `valueGetter`. |
+| `headerName` | `string` | `field` | Header text. |
+| `description` | `string` | | Shown as a tooltip on the header. |
+| `type` | `"text" \| "number" \| "date" \| "select" \| "boolean"` | `"text"` | Drives sorting, filtering, alignment, formatting, the editor and export. |
+| `options` | `{ value: string; label: string }[]` | | The choices of a `select` column. |
+| `valueGetter` | `(row) => unknown` | `row[field]` | The value used to sort, filter and export. |
+| `valueFormatter` | `(value, row) => string` | the type's format | Display text, also used by search and CSV. |
+| `renderCell` | `(params: GridCellParams<Row>) => ReactNode` | | Custom cell content. Gets `row`, `field`, `value` and `formatted`. |
+
+## Size and position
+
+| Option | Type | Default | |
+| --- | --- | --- | --- |
+| `width` | `number` | `160` | In pixels. |
+| `minWidth`, `maxWidth` | `number` | | Limits for resizing. |
+| `align` | `"start" \| "center" \| "end"` | `end` for numbers | |
+| `pinned` | `"start" \| "end"` | | Starts pinned to that edge. |
+| `hidden` | `boolean` | `false` | Starts hidden. |
+
+## Features
+
+| Option | Type | Default | |
+| --- | --- | --- | --- |
+| `sortable` | `boolean` | `true` | |
+| `filterable` | `boolean` | `true` | |
+| `filterOperators` | `GridFilterOperator[]` | all of the type's | Operators offered in the filter panel. |
+| `searchable` | `boolean` | `true` for text and select | Included in the search box. |
+| `hideable` | `boolean` | `true` | Can be hidden from the Columns menu. |
+| `resizable` | `boolean` | `true` | |
+| `pinnable` | `boolean` | `true` | |
+| `groupable` | `boolean` | `true` | Client-side grids only. |
+| `aggregation` | `"sum" \| "avg" \| "min" \| "max" \| "count"` | | Total in group rows and the summary row. |
+| `aggregationFormatter` | `(value: number) => string` | the type's format | Text for a total. |
+
+## Editing and export
+
+| Option | Type | Default | |
+| --- | --- | --- | --- |
+| `editable` | `boolean \| (row) => boolean` | `false` | Needs `onCellEdit` on the grid. |
+| `validate` | `(value, row) => string \| null \| undefined` | | Return a message to reject a value. |
+| `exportable` | `boolean` | `true` | Include in CSV and Excel files. |
+| `exportValue` | `(row) => string \| number \| boolean \| Date \| null` | the raw value | The value written to the file. |
+
+## Filter operators by type
+
+| Type | Operators (the first is the default) |
+| --- | --- |
+| `text` | `contains`, `notContains`, `equals`, `notEquals`, `startsWith`, `endsWith`, `isEmpty`, `isNotEmpty` |
+| `number` | `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `between`, `isEmpty`, `isNotEmpty` |
+| `date` | `on`, `notOn`, `before`, `after`, `onOrBefore`, `onOrAfter`, `between`, `isEmpty`, `isNotEmpty` |
+| `select` | `is`, `isNot`, `isAnyOf`, `isNoneOf`, `isEmpty`, `isNotEmpty` |
+| `boolean` | `is` |

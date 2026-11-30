@@ -1,0 +1,77 @@
+---
+title: Selection and row details
+description: Checkbox selection with Shift ranges, bulk actions, detail panels and row clicks.
+section: Guides
+order: 5
+---
+import Demo from "../../components/Demo.astro";
+import SelectionDemo from "../../components/demos/SelectionDemo.tsx";
+
+<Demo height={420} caption="Delivered shipments can't be selected. Select a few others to see the bulk action; open a row with its arrow.">
+  <SelectionDemo client:only="react" />
+</Demo>
+
+## Checkbox selection
+
+```tsx
+<DataGrid
+  checkboxSelection
+  isRowSelectable={(row) => row.status !== "delivered"}
+  onSelectionChange={(selection) => setSelected(selection.ids)}
+  {...rest}
+/>
+```
+
+Click a checkbox to select a row, or Shift-click to select every row between it and the last one you clicked. Space toggles the focused row. The header checkbox selects every row on the page (with infinite scroll or a server grid, every loaded row).
+
+## Bulk actions
+
+`bulkActions` renders your buttons in a bar that appears while rows are selected:
+
+```tsx
+<DataGrid
+  checkboxSelection
+  bulkActions={(selection) => (
+    <Button
+      variant="destructive"
+      onClick={async () => {
+        await deleteShipments(selection.ids);
+        selection.clear();
+      }}
+    >
+      Delete {selection.matchingCount}
+    </Button>
+  )}
+  {...rest}
+/>
+```
+
+The selection object:
+
+| Field | |
+| --- | --- |
+| `ids` | Ids of the selected rows. |
+| `rows` | The selected rows that are loaded. On a server grid, rows on other pages aren't included. |
+| `clear()` | Clears the selection. |
+| `allMatching` | Server grids with `selectAllMatching`: every row that matches the current query is selected, not only `ids`. Act on the query. |
+| `matchingCount` | How many rows the selection really covers. |
+
+## Detail panels
+
+`renderDetailPanel` adds an expand arrow to each row. The panel opens under the row and spans the grid's width.
+
+```tsx
+<DataGrid renderDetailPanel={(row) => <ShipmentTimeline id={row.id} />} {...rest} />
+```
+
+## Row clicks and row styles
+
+```tsx
+<DataGrid
+  onRowClick={(row) => navigate(`/shipments/${row.id}`)}
+  getRowClassName={(row) => (row.status === "delayed" ? "bg-amber-50" : undefined)}
+  {...rest}
+/>
+```
+
+`onRowClick` also runs when someone presses Enter on a cell that isn't editable.

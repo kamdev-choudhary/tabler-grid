@@ -1,0 +1,42 @@
+---
+title: Icons
+description: The icons the grid uses, exported for your own buttons and menus.
+section: Reference
+order: 4
+---
+import IconGallery from "../../components/IconGallery.tsx";
+
+`tablergrid/icons` exports the icons the grid draws. They're outline icons from [Tabler Icons](https://tabler.io/icons) (MIT). Each is a separate export, so you only ship the ones you import.
+
+```tsx
+import { IconDownload, IconTrash2 } from "tablergrid/icons";
+
+<IconDownload />                        // 20 px, 1.8 stroke
+<IconTrash2 size={16} stroke={2} className="text-destructive" />
+<IconDownload aria-label="Download" />  // labelled icons aren't hidden from screen readers
+```
+
+| Prop | Default | |
+| --- | --- | --- |
+| `size` | `20` | Width and height in pixels. |
+| `stroke` | `1.8` | Line weight. `strokeWidth` works too. |
+| `className` | | Color with `text-*`; icons use `currentColor`. |
+
+Icons are `aria-hidden` unless you give them an `aria-label`.
+
+## Your own icons
+
+`createIcon(name, nodes)` builds an icon component from SVG child nodes on a 24 × 24 grid, with the same props:
+
+```tsx
+import { createIcon } from "tablergrid/icons";
+
+export const IconShip = createIcon("IconShip", [
+  ["path", { d: "M2 20a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2 -1a2.4 2.4 0 0 1 2 -1a2.4 2.4 0 0 1 2 1" }],
+  ["path", { d: "M4 18l-1 -5h18l-2 4" }],
+]);
+```
+
+## All icons
+
+<IconGallery />

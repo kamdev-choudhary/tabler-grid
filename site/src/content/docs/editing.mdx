@@ -1,0 +1,54 @@
+---
+title: Editing
+description: Edit cells in place, validate values and save them to your API, with automatic rollback on failure.
+section: Guides
+order: 6
+---
+import Demo from "../../components/Demo.astro";
+import EditingDemo from "../../components/demos/EditingDemo.tsx";
+
+<Demo height={420} caption="Double-click a customer, status or weight. Saves take 400 ms; clearing a customer fails and rolls back.">
+  <EditingDemo client:only="react" />
+</Demo>
+
+## Turning it on
+
+Mark columns `editable` and handle saves with `onCellEdit`:
+
+```tsx
+const columns = defineColumns<Shipment>([
+  { field: "customer", editable: true },
+  { field: "status", type: "select", options: STATUS_OPTIONS, editable: (row) => row.status !== "delivered" },
+  {
+    field: "weightKg",
+    type: "number",
+    editable: true,
+    validate: (value) => (typeof value === "number" && value > 0 ? null : "Enter a weight above 0"),
+  },
+]);
+
+<DataGrid
+  columns={columns}
+  onCellEdit={async ({ row, field, value, previous }) => {
+    await api.patch(`/shipments/${row.id}`, { [field]: value });
+    setRows((all) => all.map((r) => (r.id === row.id ? { ...r, [field]: value } : r)));
+  }}
+  {...rest}
+/>;
+```
+
+`editable` can be a function of the row, to lock some rows.
+
+## How people edit
+
+- Double-click a cell, or focus it and press Enter or F2.
+- Enter or Tab saves. Escape cancels.
+- The editor matches the type: a text field, a number field, a date field, or a select for `select` and `boolean` columns.
+
+## Validation and failed saves
+
+`validate` returns a message to reject a value before it's saved; the editor stays open and shows the message.
+
+If `onCellEdit` throws or rejects, the cell goes back to its previous value and shows the error's message. While a save is running, the cell is dimmed.
+
+On a server grid, invalidate your `queryKey` after saving, or update the cache with TanStack Query, so the page shows the saved value.

@@ -22,7 +22,7 @@ const NARROW_COLUMN_WIDTH = 44;
 type GridColumnDef = ColumnDef<GridFeatures, AnyRow, unknown>;
 type GridSortFn = SortFn<GridFeatures, AnyRow>;
 
-const collator = new Intl.Collator("en-IN", {
+const collator = new Intl.Collator(undefined, {
   numeric: true,
   sensitivity: "base",
 });

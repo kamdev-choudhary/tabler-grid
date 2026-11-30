@@ -1,0 +1,95 @@
+---
+title: Styling
+description: Use the grid with or without Tailwind CSS, set its colors, and turn on dark mode.
+section: Getting started
+order: 3
+---
+
+The package has three stylesheets. Pick one of the first two:
+
+| Import | Use it when |
+| --- | --- |
+| `tablergrid/tailwind.css` | Your app uses Tailwind CSS v4. Your build generates the grid's classes and your theme applies to them. |
+| `tablergrid/styles.css` | Your app doesn't use Tailwind. It's precompiled, about 57 KB before compression. |
+| `tablergrid/theme.css` | Your app has no shadcn color tokens. It sets neutral defaults that you can override. |
+
+## With Tailwind CSS v4
+
+```css title="app.css"
+@import "tailwindcss";
+@import "tablergrid/tailwind.css";
+@import "tablergrid/theme.css";
+```
+
+`tailwind.css` does four things:
+
+- Points Tailwind at the package's files with `@source`, so the classes the grid uses are generated.
+- Maps the shadcn tokens to Tailwind colors (`--color-primary: var(--primary)` and so on).
+- Adds the `data-open`, `data-closed` and `data-disabled` variants that Base UI's state attributes need. They match shadcn's, so importing `shadcn/tailwind.css` as well is fine.
+- Imports `tw-animate-css` for the menu and popover animations.
+
+If you already use shadcn/ui, leave out `theme.css`. The grid will use your tokens.
+
+## Without Tailwind
+
+```tsx
+import "tablergrid/styles.css";
+```
+
+This file has the grid's utilities, the default tokens and a small reset. The reset applies only inside the grid and its popups (elements marked `data-tablergrid` or `data-slot`), so the rest of your page is untouched. Everything is in CSS cascade layers, so your own unlayered CSS wins over it.
+
+## Colors
+
+The grid reads the shadcn/ui token names. Set any of them on `:root`, and on `.dark` for dark mode:
+
+```css
+:root {
+  --primary: #2f5bea;      /* sort and filter markers, focus, primary buttons */
+  --secondary: #fdf0cf;    /* selected rows, filter chips */
+  --border: #dce3f0;
+  --card: #ffffff;         /* the grid's surface */
+  --popover: #ffffff;      /* menus and panels */
+  --muted-foreground: #56627e;
+}
+```
+
+| Token | Used for |
+| --- | --- |
+| `--background`, `--foreground` | Page-level text and inputs |
+| `--card`, `--card-foreground` | The grid's surface and cell text |
+| `--popover`, `--popover-foreground` | Menus, the filter panel, selects |
+| `--primary`, `--primary-foreground` | Active sort and filter icons, primary buttons |
+| `--secondary`, `--secondary-foreground` | Selected rows, chips, tonal buttons |
+| `--muted`, `--muted-foreground` | Header text, hints, skeletons |
+| `--accent`, `--accent-foreground` | Hovered menu items |
+| `--destructive` | Errors and destructive actions |
+| `--border`, `--input`, `--ring` | Lines, field outlines, focus rings |
+
+Three more variables tune the grid's own details. Each has a default:
+
+```css
+:root {
+  --tablergrid-shadow-pop: 0 8px 24px rgb(20 33 61 / 0.12); /* menus and popovers */
+  --tablergrid-shadow-raised: 0 1px 2px rgb(0 0 0 / 0.06);
+  --tablergrid-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+```
+
+## Dark mode
+
+Add the `dark` class to an ancestor, usually `<html>`. `theme.css` defines dark values under `.dark`. With Tailwind, define the variant the same way:
+
+```css
+@custom-variant dark (&:where(.dark, .dark *));
+```
+
+## Size and placement
+
+Give the grid a `className` for its outer box and a `height` for its scrolling area:
+
+```tsx
+<DataGrid className="rounded-none border-x-0" height={480} {...props} />
+<DataGrid height="fill" {...props} /> {/* ends at the bottom of the window */}
+```
+
+The height is fixed and never follows the number of rows, so a list keeps the same shape as it filters. `height="fill"` suits a list that's the last thing on its page.

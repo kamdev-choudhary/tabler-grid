@@ -1,0 +1,89 @@
+---
+title: Installation
+description: Add the package, its peer dependencies and the styles, then render a first grid.
+section: Getting started
+order: 2
+---
+
+## Install
+
+```sh
+pnpm add tablergrid @tanstack/react-query
+```
+
+With npm or Yarn, use `npm install tablergrid @tanstack/react-query` or `yarn add tablergrid @tanstack/react-query`.
+
+| Peer dependency | Version | Why |
+| --- | --- | --- |
+| `react`, `react-dom` | 19 or later | The grid is a React component. |
+| `@tanstack/react-query` | 5 | Server data loads through it. Client-only grids still need a `QueryClientProvider`. |
+| `zod` | 4, optional | Only for the server schemas in [`tablergrid/contract`](/tablergrid/docs/contract). |
+
+## Add the styles
+
+If your app uses Tailwind CSS v4, add two lines to your main stylesheet. Your Tailwind build then generates the grid's classes along with your own, so nothing is duplicated:
+
+```css title="app.css"
+@import "tailwindcss";
+@import "tablergrid/tailwind.css";
+@import "tablergrid/theme.css"; /* skip this line if your app already has shadcn tokens */
+```
+
+If your app doesn't use Tailwind, import the precompiled stylesheet once, for example in your root component:
+
+```tsx
+import "tablergrid/styles.css";
+```
+
+[Styling](/tablergrid/docs/styling) covers both options, theming and dark mode.
+
+## Provide a QueryClient
+
+The grid uses TanStack Query for server data, so wrap your app in a `QueryClientProvider` once. If your app already has one, you're done.
+
+```tsx title="main.tsx"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+const queryClient = new QueryClient();
+
+createRoot(document.getElementById("root")!).render(
+  <QueryClientProvider client={queryClient}>
+    <App />
+  </QueryClientProvider>,
+);
+```
+
+## Render a grid
+
+```tsx title="shipments.tsx"
+import { DataGrid, defineColumns } from "tablergrid";
+
+type Shipment = { id: string; customer: string; status: string; shippedOn: string; freight: number };
+
+const columns = defineColumns<Shipment>([
+  { field: "id", headerName: "Shipment", pinned: "start" },
+  { field: "customer" },
+  {
+    field: "status",
+    type: "select",
+    options: [
+      { value: "booked", label: "Booked" },
+      { value: "delivered", label: "Delivered" },
+    ],
+  },
+  { field: "shippedOn", headerName: "Shipped", type: "date" },
+  { field: "freight", type: "number", aggregation: "sum" },
+]);
+
+export function Shipments({ rows }: { rows: Shipment[] }) {
+  return <DataGrid rows={rows} columns={columns} getRowId={(s) => s.id} aria-label="Shipments" />;
+}
+```
+
+`getRowId` must return a stable, unique id for each row. Selection, editing and scroll position use it.
+
+## Next.js and React Server Components
+
+Every component module in the package starts with `"use client"`, so you can render `<DataGrid>` from a Server Component. Your column definitions contain functions (`renderCell`, `valueFormatter`), so define them in a Client Component file and pass rows in from the server.
+
+`defineColumns`, the request contract and the zod schemas carry no `"use client"`, so API routes and Server Components can import them.
