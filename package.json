@@ -5,15 +5,13 @@
   "license": "MIT",
   "type": "module",
   "sideEffects": [
-    "*.css"
+    "**/*.css"
   ],
   "files": [
     "dist",
     "README.md",
     "LICENSE"
   ],
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -23,9 +21,13 @@
       "types": "./dist/datagrid/contract.d.ts",
       "default": "./dist/datagrid/contract.js"
     },
+    "./icons": {
+      "types": "./dist/icons/index.d.ts",
+      "default": "./dist/icons/index.js"
+    },
     "./styles.css": "./dist/styles.css",
+    "./tailwind.css": "./dist/tailwind.css",
     "./theme.css": "./dist/theme.css",
-    "./shadcn.css": "./dist/shadcn.css",
     "./package.json": "./package.json"
   },
   "keywords": [
@@ -40,20 +42,24 @@
     "shadcn"
   ],
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/copy-css.mjs",
+    "build": "tsdown && pnpm build:css",
+    "build:css": "tailwindcss -i src/styles/standalone.css -o dist/styles.css --minify",
+    "dev": "tsdown --watch",
     "typecheck": "tsc --noEmit",
-    "prepublishOnly": "npm run typecheck && npm run build"
+    "site:dev": "pnpm --filter tablergrid-site dev",
+    "site:build": "pnpm build && pnpm --filter tablergrid-site build",
+    "prepublishOnly": "pnpm typecheck && pnpm build"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
-    "@tabler/icons-react": "^3.50.0",
     "@tanstack/react-table": "^9.3.1",
     "@tanstack/react-virtual": "^3.14.26",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "tailwind-merge": "^3.7.0",
     "write-excel-file": "^4.1.1",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "tw-animate-css": "^1.4.0"
   },
   "peerDependencies": {
     "@tanstack/react-query": "^5.0.0",
@@ -66,6 +72,24 @@
     "@types/react-dom": "^19.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "tsdown": "^0.23.7",
+    "tailwindcss": "^4.3.5",
+    "@tailwindcss/cli": "^4.3.5"
+  },
+  "author": "kamdev-choudhary",
+  "homepage": "https://kamdev-choudhary.github.io/tablergrid/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kamdev-choudhary/tablergrid.git"
+  },
+  "bugs": {
+    "url": "https://github.com/kamdev-choudhary/tablergrid/issues"
+  },
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=20"
   }
 }

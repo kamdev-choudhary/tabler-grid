@@ -10,9 +10,9 @@
     "noImplicitOverride": true,
     "skipLibCheck": true,
     "isolatedModules": true,
-    "verbatimModuleSyntax": false,
+    
     "allowImportingTsExtensions": true,
-    "rewriteRelativeImportExtensions": true,
+    
     "noEmit": true
   },
   "include": ["src/**/*.ts", "src/**/*.tsx"]
