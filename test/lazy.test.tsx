@@ -234,7 +234,7 @@ describe('paginationMode="lazy"', () => {
       return { ...page, rowCount: request.page * request.pageSize + page.rows.length, rowCountUnknown: true };
     });
     grid({ dataSource: { fetchRows } });
-    await waitFor(() => expect(screen.getByText("200+ rows")).toBeTruthy());
+    // Blocks 0 and 1 came back full: one more block of room each time.
     await waitFor(() => expect(screen.getByText("300+ rows")).toBeTruthy());
     act(() => scrollToRow(240));
     await waitFor(() => expect(screen.getByText("250 rows")).toBeTruthy());

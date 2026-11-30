@@ -46,8 +46,10 @@ export function useLazyBlocks<T>(options: {
           staleTime: s?.staleTime ?? 30_000,
         };
       },
-      onChange: changed,
-      onLoad: (page) => latest.current.onPageLoad(page),
+      onChange: (page) => {
+        if (page) latest.current.onPageLoad(page);
+        changed();
+      },
     }),
   );
 
