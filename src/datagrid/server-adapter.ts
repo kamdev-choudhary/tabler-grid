@@ -80,9 +80,9 @@ export function fromListResponse<T>(response: ListResponse<T>): GridPage<T> {
  * A GridServerSource over a simple REST list endpoint.
  *
  *   dataSource={listSource({
- *     queryKey: ["contacts", "list", tenantId, filterParams],
+ *     queryKey: ["contacts"],
  *     fetch: (params, signal) =>
- *       api.get(ENDPOINTS.contacts, { params: { ...params, ...filterParams }, signal }).then((r) => r.data),
+ *       fetch(`/api/contacts?${new URLSearchParams(params as Record<string, string>)}`, { signal }).then((r) => r.json()),
  *   })}
  */
 export function listSource<T>(options: {

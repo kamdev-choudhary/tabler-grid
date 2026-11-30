@@ -1,2 +1,6 @@
 packages:
   - site
+
+allowBuilds:
+  "@parcel/watcher": true
+  esbuild: true

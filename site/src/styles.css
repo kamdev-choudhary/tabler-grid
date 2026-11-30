@@ -1,0 +1,97 @@
+@import "tailwindcss";
+@import "tablergrid/tailwind.css";
+@import "tablergrid/theme.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-ink: var(--site-ink);
+  --color-paper: var(--site-paper);
+  --color-rule: var(--site-rule);
+  --color-cobalt: var(--site-cobalt);
+  --color-amber: var(--site-amber);
+  --color-code: var(--site-code);
+}
+
+/* The site's palette, also handed to the grid through its shadcn tokens. */
+:root {
+  --site-ink: #14213d;
+  --site-paper: #fbfcfe;
+  --site-rule: #dce3f0;
+  --site-cobalt: #2f5bea;
+  --site-amber: #f2b134;
+  --site-code: #eef2f9;
+
+  --background: var(--site-paper);
+  --foreground: var(--site-ink);
+  --card: #ffffff;
+  --card-foreground: var(--site-ink);
+  --popover: #ffffff;
+  --popover-foreground: var(--site-ink);
+  --primary: var(--site-cobalt);
+  --primary-foreground: #ffffff;
+  --secondary: #fdf0cf;
+  --secondary-foreground: var(--site-ink);
+  --muted: #f1f4fa;
+  --muted-foreground: #5a6683;
+  --accent: #eef2fb;
+  --accent-foreground: var(--site-ink);
+  --border: var(--site-rule);
+  --input: #c3cde0;
+  --ring: var(--site-cobalt);
+}
+
+.dark {
+  --site-ink: #e6ebf5;
+  --site-paper: #0f1a30;
+  --site-rule: #24324f;
+  --site-cobalt: #7d9bff;
+  --site-amber: #f2b134;
+  --site-code: #16233f;
+
+  --card: #13203a;
+  --popover: #172645;
+  --primary-foreground: #0f1a30;
+  --secondary: #3a3218;
+  --muted: #18253f;
+  --muted-foreground: #9aa6c2;
+  --accent: #1c2b4a;
+  --input: #34446a;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--site-cobalt);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Graph paper behind the hero only. */
+.sheet {
+  background-image:
+    linear-gradient(var(--site-rule) 1px, transparent 1px),
+    linear-gradient(90deg, var(--site-rule) 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-position: -1px -1px;
+  mask-image: linear-gradient(to bottom, black 55%, transparent);
+}

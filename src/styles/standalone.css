@@ -1,0 +1,15 @@
+/*
+ * Source of `tablergrid/styles.css`: the grid's styles precompiled, for apps without
+ * Tailwind. Tailwind v4 apps should import `tablergrid/tailwind.css` instead.
+ */
+@layer theme, base, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "./reset.css" layer(base);
+@import "./theme.css";
+@import "./tailwind.css";
+
+@source "../";
+
+@custom-variant dark (&:where(.dark, .dark *));

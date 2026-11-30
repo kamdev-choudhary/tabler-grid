@@ -1,0 +1,73 @@
+/*
+ * tablergrid for Tailwind CSS v4 apps. Your build generates the grid's classes,
+ * so there is no duplicate CSS and your theme applies.
+ *
+ *   @import "tailwindcss";
+ *   @import "tablergrid/tailwind.css";
+ *   @import "tablergrid/theme.css";   (only if your app has no shadcn tokens)
+ */
+@import "tw-animate-css";
+
+@source "./**/*.js";
+
+/* Base UI state attributes (same as shadcn's; harmless if you also import shadcn/tailwind.css). */
+@custom-variant data-open {
+  &:where([data-state="open"]),
+  &:where([data-open]:not([data-open="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-closed {
+  &:where([data-state="closed"]),
+  &:where([data-closed]:not([data-closed="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-disabled {
+  &:where([data-disabled="true"]),
+  &:where([data-disabled]:not([data-disabled="false"])) {
+    @slot;
+  }
+}
+
+/* shadcn color tokens as Tailwind colors, plus the grid's own elevation and easing. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --shadow-field: var(--tablergrid-shadow-field, none);
+  --shadow-raised: var(--tablergrid-shadow-raised, 0 1px 2px 0 oklch(0 0 0 / 0.06));
+  --shadow-pop: var(
+    --tablergrid-shadow-pop,
+    0 4px 8px 3px oklch(0 0 0 / 0.08),
+    0 1px 3px 0 oklch(0 0 0 / 0.1)
+  );
+  --ease-standard: var(--tablergrid-ease, cubic-bezier(0.2, 0, 0, 1));
+  --ease-emphasized: var(--tablergrid-ease, cubic-bezier(0.2, 0, 0, 1));
+}
+
+/* Bare `border` and focus outlines take the theme's colors inside the grid and its popups. */
+@layer base {
+  :where([data-tablergrid], [data-tablergrid] *, [data-slot], [data-slot] *) {
+    border-color: var(--color-border);
+    outline-color: color-mix(in oklab, var(--color-ring) 50%, transparent);
+  }
+}

@@ -1,0 +1,39 @@
+/* The parts of Tailwind's preflight the grid needs, scoped to the grid and its popups,
+   so the precompiled stylesheet never restyles the rest of the page. */
+:where([data-tablergrid], [data-slot]),
+:where([data-tablergrid], [data-slot]) :where(*, ::before, ::after) {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0 solid;
+}
+
+:where([data-tablergrid], [data-slot]) {
+  font-family: inherit;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+:where(button, input, select, textarea):where([data-slot], [data-tablergrid] *) {
+  font: inherit;
+  font-feature-settings: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  background-color: transparent;
+  border-radius: 0;
+  opacity: 1;
+}
+
+:where(button, [role="button"]):where([data-slot], [data-tablergrid] *) {
+  appearance: button;
+}
+
+:where(svg, img):where([data-slot] *, [data-tablergrid] *) {
+  display: block;
+  vertical-align: middle;
+}
+
+:where(input::placeholder):where([data-slot], [data-tablergrid] *) {
+  color: color-mix(in oklab, currentcolor 50%, transparent);
+  opacity: 1;
+}

@@ -37,12 +37,12 @@ export type GridSavedView = {
 
 /**
  * Server-side data. The grid sends page, sort, filters and search; the server returns one page
- * and the total. Use with an endpoint built on runGridQuery (apps/api/src/lib/grid.ts):
+ * and the total. The request contract is in `tablergrid/contract`:
  *
  *   dataSource={{
  *     queryKey: ["bookings"],
  *     fetchRows: async (request, signal) =>
- *       (await api.get(ENDPOINTS.bookings, { params: encodeGridRequest(request), signal })).data,
+ *       (await fetch(`/api/bookings?${new URLSearchParams(encodeGridRequest(request))}`, { signal })).json(),
  *   }}
  */
 export interface GridServerSource<TRow> {

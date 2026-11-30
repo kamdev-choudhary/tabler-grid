@@ -35,10 +35,10 @@ const ROW_TONES = {
  * Client-side (all rows in memory):
  *   <DataGrid rows={drivers} columns={columns} getRowId={(d) => d.id} />
  *
- * Server-side (the API applies page/sort/filters/search with runGridQuery):
+ * Server-side (your API applies page/sort/filters/search; see `tablergrid/contract`):
  *   <DataGrid dataSource={{ queryKey: ["bookings"], fetchRows }} columns={columns} getRowId={(b) => b.id} />
  *
- * See packages/data-grid/README.md for every option.
+ * See the README for every option.
  */
 export function DataGrid<TRow>(props: DataGridProps<TRow>) {
   const grid = useDataGrid(props);
