@@ -62,7 +62,7 @@ describe("comparators over 100k (Array.prototype.sort)", () => {
       return [stub];
     });
   const sortFnOf = (field: string) => {
-    const def = defs.find((d) => d.id === field) as { sortFn: (a: Stub, b: Stub, id: string) => number };
+    const def = defs.find((d) => d.id === field) as unknown as { sortFn: (a: Stub, b: Stub, id: string) => number };
     return def.sortFn;
   };
   const cases = ["name", "amount", "createdAt", "status", "active"] as const;

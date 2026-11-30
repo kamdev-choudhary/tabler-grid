@@ -210,39 +210,32 @@ export function useGridData<T>(options: {
       request,
     };
 
-  if (lazy)
-    return {
-      ...blocks,
-      mode,
-      totalCount: null,
-      hasNextPage: false,
-      isFetchingNextPage: false,
-      fetchNextPage: noop,
-      refetch: () => {
-        blocks.refetch();
-        void callbacks.current.onRefresh?.();
-      },
-      request,
-      lazy: blocks.view,
-    };
-
+  // Lazy blocks or pages (and infinite pages): the one not in use is switched off.
+  const loaded = lazy
+    ? blocks
+    : {
+        rows: server.rows,
+        rowCount: server.page?.rowCount ?? 0,
+        rowCountCapped: server.page?.rowCountCapped ?? false,
+        isLoading: server.isLoading,
+        isFetching: server.isFetching,
+        error: server.error,
+        refetch: server.refetch,
+        view: undefined,
+      };
   return {
+    ...loaded,
     mode,
-    rows: server.rows,
-    rowCount: server.page?.rowCount ?? 0,
-    rowCountCapped: server.page?.rowCountCapped ?? false,
     totalCount: null,
-    isLoading: server.isLoading,
-    isFetching: server.isFetching,
-    error: server.error,
     hasNextPage: server.hasNextPage,
     isFetchingNextPage: server.isFetchingNextPage,
     fetchNextPage: server.fetchNextPage,
     refetch: () => {
-      server.refetch();
+      loaded.refetch();
       void callbacks.current.onRefresh?.();
     },
     request,
+    lazy: loaded.view,
   };
 }
 

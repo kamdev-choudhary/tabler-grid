@@ -74,7 +74,7 @@ export function useLazyBlocks<T>(options: {
     blocks.refetch(true);
   }, [key, blocks]);
 
-  // oxlint-disable-next-line react-hooks/refs -- set by the effect above, which re-renders
+  // Set by the reset effect above, which re-renders.
   const current = enabled && shownList.current === list;
   const count = current ? blocks.count() : null;
   const error = current ? blocks.error() : null;

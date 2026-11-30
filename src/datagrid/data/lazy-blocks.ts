@@ -30,7 +30,10 @@ type Block<T> = {
 
 export type LazyBlocksOptions<T> = {
   fetch: (block: number, blockSize: number, signal: AbortSignal) => Promise<GridPage<T>>;
-  /** Read on every use, so the app's `dataSource` options are always current. */
+  /**
+   * Read on every use, so the app's `dataSource` options are always current; `blockSize` only
+   * when the list starts (`reset`).
+   */
   config: () => { blockSize: number; maxBlocks: number; staleTime: number };
   /** Something people can see changed (rows, count, loading, errors); `page` when one landed. */
   onChange: (page?: GridPage<T>) => void;
@@ -57,9 +60,9 @@ export function createLazyBlocks<T>(options: LazyBlocksOptions<T>) {
   let direction = 1;
   /** Pending while people scroll; loading waits for it. */
   let settle: ReturnType<typeof setTimeout> | undefined;
+  let size = 1;
 
-  const size = () => options.config().blockSize;
-  const blockOf = (index: number) => Math.floor(index / size());
+  const blockOf = (index: number) => Math.floor(index / size);
   /** Blocks in view, and one either side (kept, and not aborted). */
   const near = (block: number) => block >= blockOf(first) - 1 && block <= blockOf(last) + 1;
 
@@ -69,7 +72,7 @@ export function createLazyBlocks<T>(options: LazyBlocksOptions<T>) {
    */
   function pump() {
     if (settle !== undefined || count === 0) return;
-    const total = count === null ? 1 : Math.ceil(count / size());
+    const total = count === null ? 1 : Math.ceil(count / size);
     const from = Math.min(blockOf(first), total - 1);
     const to = Math.min(blockOf(last), total - 1);
     const ahead = direction > 0 ? to + 1 : from - 1;
@@ -84,7 +87,6 @@ export function createLazyBlocks<T>(options: LazyBlocksOptions<T>) {
 
   function load(b: number) {
     const controller = new AbortController();
-    const blockSize = size();
     inFlight.set(b, controller);
     const done = (page: GridPage<T> | undefined, error?: unknown) => {
       // Aborted: it left the view, or the list started over (an answer from before is ignored).
@@ -93,7 +95,7 @@ export function createLazyBlocks<T>(options: LazyBlocksOptions<T>) {
       errors.delete(b);
       if (page) {
         blocks.set(b, { rows: page.rows, at: Date.now(), seen: moves });
-        setCount(b * blockSize, page, blockSize);
+        setCount(b * size, page);
         evict();
       } else {
         errors.set(b, error);
@@ -101,7 +103,7 @@ export function createLazyBlocks<T>(options: LazyBlocksOptions<T>) {
       }
       update(page);
     };
-    options.fetch(b, blockSize, controller.signal).then(done, (error: unknown) => done(undefined, error));
+    options.fetch(b, size, controller.signal).then(done, (error: unknown) => done(undefined, error));
   }
 
   /**
@@ -110,15 +112,15 @@ export function createLazyBlocks<T>(options: LazyBlocksOptions<T>) {
    * a lower bound: a full block reaching it adds a block, so scrolling can go on; a short block
    * is the real end.
    */
-  function setCount(start: number, page: GridPage<T>, blockSize: number) {
+  function setCount(start: number, page: GridPage<T>) {
     const n = page.rows.length;
     const end = start + n;
     const exact = !page.rowCountCapped && !page.rowCountUnknown;
     const known = Math.max(count ?? 0, page.rowCount);
-    atLeast = !exact && n === blockSize && (count === null || atLeast || known <= end);
-    count = exact ? page.rowCount : n < blockSize ? end : known > end ? known : end + blockSize;
+    atLeast = !exact && n === size && (count === null || atLeast || known <= end);
+    count = exact ? page.rowCount : n < size ? end : known > end ? known : end + size;
     // Blocks past the end are gone.
-    for (const b of blocks.keys()) if (b * blockSize >= count) blocks.delete(b);
+    for (const b of blocks.keys()) if (b * size >= count) blocks.delete(b);
   }
 
   /** Over `maxBlocks` (never fewer than the view needs plus two): drop the longest unseen. */
@@ -182,6 +184,7 @@ export function createLazyBlocks<T>(options: LazyBlocksOptions<T>) {
     /** A different list (sort, filters, search): start over from its first block. */
     reset() {
       stop();
+      size = options.config().blockSize;
       blocks.clear();
       errors.clear();
       count = null;
@@ -208,8 +211,8 @@ export function createLazyBlocks<T>(options: LazyBlocksOptions<T>) {
     },
     /** The grid went away: nothing more may run. */
     stop,
-    blockSize: size,
-    rowAt: (index: number): T | undefined => blocks.get(blockOf(index))?.rows[index % size()],
+    blockSize: () => size,
+    rowAt: (index: number): T | undefined => blocks.get(blockOf(index))?.rows[index % size],
     /** The block holding this row failed to load (and has no older rows to show). */
     failed: (index: number) => errors.has(blockOf(index)) && !blocks.has(blockOf(index)),
     /** Every loaded row, in list order. */

@@ -19,7 +19,6 @@ import {
   WIDGET_SELECTOR,
 } from "./grid-nav.ts";
 import { GridRow } from "./grid-row.tsx";
-import { PlaceholderRow } from "./placeholder-row.tsx";
 
 /** Load the next page when this close to the end (infinite mode). */
 const LOAD_MORE_THRESHOLD = 10;
@@ -119,13 +118,12 @@ export function GridBody({
   const viewStart = virtualizer.range?.startIndex ?? 0;
   const viewEnd = virtualizer.range?.endIndex ?? 0;
   useEffect(() => lazy?.setViewport(viewStart, viewEnd), [lazy, viewStart, viewEnd]);
-  // Lazy: a new sort, filter or search starts the list over, from the top.
+  // Lazy: a new sort, filter or search starts the list over, from the top (the body shrinks to
+  // the loading overlay, which scrolls it there), and so does the keyboard position.
   const restarting = Boolean(lazy) && data.isLoading;
   useEffect(() => {
-    if (!restarting) return;
-    virtualizer.scrollToOffset(0);
-    if ((nav?.get().row ?? 0) > 0) nav?.set({ row: 0, col: nav.get().col });
-  }, [restarting, virtualizer, nav]);
+    if (restarting && (nav?.get().row ?? 0) > 0) nav?.set({ row: 0, col: nav.get().col });
+  }, [restarting, nav]);
   useEffect(() => {
     if (
       infinite &&
@@ -141,14 +139,16 @@ export function GridBody({
   if (tabRow >= 0 && !items.some((item) => item.index === tabRow))
     tabRow = items[0]?.index ?? -1;
 
+  /** The rendered cell at a position, if it is rendered. */
+  const cellAt = (row: number, col: number) =>
+    scrollRef.current?.querySelector<HTMLElement>(`[data-row="${row}"][data-col="${col}"]`);
+
   // A far jump renders the target row first: focus it once it's there.
   const pendingFocus = useRef(0);
   useEffect(() => {
     if (pendingFocus.current <= 0) return;
     pendingFocus.current -= 1;
-    const cell = scrollRef.current?.querySelector<HTMLElement>(
-      `[data-row="${active.row}"][data-col="${active.col}"]`,
-    );
+    const cell = cellAt(active.row, active.col);
     if (!cell) return;
     pendingFocus.current = 0;
     if (document.activeElement !== cell) cell.focus();
@@ -164,9 +164,7 @@ export function GridBody({
     if (!lazy) return;
     const focused = document.activeElement;
     if (hadFocus.current && (!focused || focused === document.body))
-      bodyRef.current
-        ?.querySelector<HTMLElement>(`[data-row="${active.row}"][data-col="${active.col}"]`)
-        ?.focus({ preventScroll: true });
+      cellAt(active.row, active.col)?.focus({ preventScroll: true });
     hadFocus.current = Boolean(bodyRef.current?.contains(document.activeElement));
   });
   useLayoutEffect(() => {
@@ -183,9 +181,7 @@ export function GridBody({
     pendingFocus.current = FOCUS_ATTEMPTS;
     if (next.row >= 0) virtualizer.scrollToIndex(next.row, { align: "auto" });
     // Already rendered: focus now (the effect only runs when something re-renders).
-    const cell = scrollRef.current?.querySelector<HTMLElement>(
-      `[data-row="${next.row}"][data-col="${next.col}"]`,
-    );
+    const cell = cellAt(next.row, next.col);
     if (cell) {
       pendingFocus.current = 0;
       cell.focus();
@@ -366,10 +362,9 @@ export function GridBody({
           measureRef: virtualizer.measureElement,
           style: { transform: `translateY(${item.start}px)` },
         };
-        if (row) return <GridRow key={item.key} row={row} {...shared} />;
-        // Not loaded (lazy). A failed block says so on its first row in view.
+        // Not loaded (lazy): a placeholder. A failed block says so on its first row in view.
         let failed: string | null = null;
-        if (lazy?.failed(item.index)) {
+        if (!row && lazy?.failed(item.index)) {
           const size = lazy.blockSize();
           const block = Math.floor(item.index / size);
           failed = failedShown.has(block)
@@ -380,7 +375,7 @@ export function GridBody({
               );
           failedShown.add(block);
         }
-        return <PlaceholderRow key={item.key} failed={failed} {...shared} />;
+        return <GridRow key={item.key} row={row} failed={failed} {...shared} />;
       })}
     </div>
   );
@@ -388,10 +383,10 @@ export function GridBody({
 
 /** For the header row: which column holds the tab stop, if the header does. */
 export function useHeaderTabStop(columnCount: number): number | null {
-  const { table, data } = useGrid();
+  const { table } = useGrid();
   const nav = useGridNav();
   const stored = useActiveCell(nav);
-  const noRows = (data.lazy ? data.rowCount : table.getRowModel().rows.length) === 0;
+  const noRows = table.getRowModel().rows.length === 0;
   if (stored.row >= 0 && !noRows) return null;
   return Math.max(1, Math.min(columnCount, stored.col));
 }

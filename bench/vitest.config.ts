@@ -19,14 +19,15 @@ const RENDER = "bench/render.bench.ts";
 export default defineConfig({
   root,
   test: {
-    benchmark: { include: ["bench/**/*.bench.ts"] },
+    // Each project sets its own `benchmark.include`: with `extends: true` a list set here would be
+    // concatenated with the project's, and every file would run in both projects.
     projects: [
       {
         extends: true,
         test: {
           name: "core",
           environment: "node",
-          benchmark: { exclude: ["**/node_modules/**", RENDER] },
+          benchmark: { include: ["bench/**/*.bench.ts"], exclude: ["**/node_modules/**", RENDER] },
           experimental: { viteModuleRunner: false },
         },
       },
