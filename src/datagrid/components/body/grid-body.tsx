@@ -118,12 +118,14 @@ export function GridBody({
   const viewStart = virtualizer.range?.startIndex ?? 0;
   const viewEnd = virtualizer.range?.endIndex ?? 0;
   useEffect(() => lazy?.setViewport(viewStart, viewEnd), [lazy, viewStart, viewEnd]);
-  // Lazy: a new sort, filter or search starts the list over, from the top (the body shrinks to
-  // the loading overlay, which scrolls it there), and so does the keyboard position.
+  // Lazy: a new sort, filter or search starts the list over, from the top, and so does the
+  // keyboard position.
   const restarting = Boolean(lazy) && data.isLoading;
   useEffect(() => {
-    if (restarting && (nav?.get().row ?? 0) > 0) nav?.set({ row: 0, col: nav.get().col });
-  }, [restarting, nav]);
+    if (!restarting) return;
+    virtualizer.scrollToOffset(0);
+    if ((nav?.get().row ?? 0) > 0) nav?.set({ row: 0, col: nav.get().col });
+  }, [restarting, virtualizer, nav]);
   useEffect(() => {
     if (
       infinite &&
