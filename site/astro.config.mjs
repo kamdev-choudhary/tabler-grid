@@ -3,6 +3,7 @@ import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
+import { codeFrame, contrastFix } from "./src/shiki-transformers.mjs";
 
 // Served from https://kamdev-choudhary.github.io/tablergrid/
 export default defineConfig({
@@ -14,6 +15,7 @@ export default defineConfig({
     shikiConfig: {
       themes: { light: "github-light", dark: "github-dark-dimmed" },
       defaultColor: false,
+      transformers: [codeFrame(), contrastFix()],
     },
   },
   vite: {
