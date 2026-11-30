@@ -12,7 +12,7 @@ Built on [TanStack Table v9](https://tanstack.com/table), [TanStack Virtual](htt
 pnpm add tablergrid @tanstack/react-query
 ```
 
-Peer dependencies: `react` and `react-dom` 19 or later, `@tanstack/react-query` 5, and optionally `zod` 4 for the server schemas.
+Peer dependencies: `react` and `react-dom` 19 or later, `@tanstack/react-query` 5, and optionally `zod` 4 (server schemas) and `drizzle-orm` (the Drizzle adapter).
 
 ## Styles
 
@@ -47,7 +47,7 @@ const columns = defineColumns<Shipment>([
 
 The app needs a `QueryClientProvider` from `@tanstack/react-query`.
 
-For server-side data, pass a `dataSource` instead of `rows`, and parse the request on your API with `gridRequestSchema` from `tablergrid/contract`. See [Server-side data](https://kamdev-choudhary.github.io/tablergrid/docs/server-data).
+For server-side data, pass a `dataSource` instead of `rows`, and parse the request on your API with `gridRequestSchema` from `tablergrid/contract`. With Drizzle ORM, `gridQuery` from `tablergrid/drizzle` applies sort, filters, search and paging for you, with the same results as a client-side grid. See [Server-side data](https://kamdev-choudhary.github.io/tablergrid/docs/server-data).
 
 ## Entry points
 
@@ -55,6 +55,7 @@ For server-side data, pass a `dataSource` instead of `rows`, and parse the reque
 | --- | --- |
 | `tablergrid` | `DataGrid`, `defineColumns`, `actionsColumn`, `listSource`, `encodeGridRequest`, `GridSelect` and the types |
 | `tablergrid/contract` | The request contract for your API: types, helpers and zod schemas. No React. |
+| `tablergrid/drizzle` | Applies a grid request to a Drizzle ORM query (PostgreSQL, MySQL, SQLite) |
 | `tablergrid/icons` | The grid's icons, each a separate export |
 | `tablergrid/tailwind.css` | For Tailwind CSS v4 apps |
 | `tablergrid/styles.css` | Precompiled, for apps without Tailwind |
@@ -71,9 +72,16 @@ pnpm dev          # rebuild the library on change
 pnpm site:dev     # the docs site (Astro), after one pnpm build
 pnpm site:build   # library and site
 pnpm typecheck
+pnpm test         # unit, component and PostgreSQL (PGlite) tests
+pnpm check:package  # publint and attw
+pnpm size         # bundle size limits
 ```
 
 The repository is a pnpm workspace: the library at the root and the documentation site in `site/`. Docs pages are MDX files in `site/src/content/docs/`.
+
+## Releasing
+
+Describe each user-facing change with `pnpm changeset`. On `main`, the release workflow collects changesets into a "Version packages" pull request; merging it publishes to npm with provenance. It needs either npm trusted publishing set up for this repository, or an `NPM_TOKEN` secret.
 
 ## License
 

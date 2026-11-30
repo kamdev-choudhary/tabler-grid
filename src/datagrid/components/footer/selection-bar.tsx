@@ -7,17 +7,16 @@ import { formatCount } from "../../core/locale.ts";
 
 /** Shown while rows are selected: how many, the app's bulk actions, and clear. */
 export function SelectionBar() {
-  const { selection, props, canSelectAll, selectAll, data } = useGrid();
+  const { selection, props, canSelectAll, selectAll, data, text } = useGrid();
   if (selection.ids.length === 0 && !selection.allMatching) return null;
 
   return (
     <section
-      aria-label="Selected rows"
+      aria-label={text.selectedRows}
       className="flex min-h-12 flex-wrap items-center gap-2 border-b bg-secondary px-3 py-1.5 text-sm text-secondary-foreground motion-safe:animate-in motion-safe:fade-in"
     >
       <span className="ps-1 pe-1 font-medium tabular-nums">
-        {selection.allMatching && "All "}
-        {formatCount(selection.matchingCount)} selected
+        {text.selectionCount(formatCount(selection.matchingCount), selection.allMatching)}
       </span>
       {canSelectAll && (
         <Button
@@ -26,7 +25,7 @@ export function SelectionBar() {
           className="hover:bg-secondary-foreground/8 active:bg-secondary-foreground/12"
           onClick={selectAll}
         >
-          Select all {formatCount(data.rowCount)}
+          {text.selectAllMatching(formatCount(data.rowCount))}
         </Button>
       )}
       <Button
@@ -35,7 +34,7 @@ export function SelectionBar() {
         className="hover:bg-secondary-foreground/8 active:bg-secondary-foreground/12"
         onClick={selection.clear}
       >
-        <IconX aria-hidden="true" /> Clear
+        <IconX aria-hidden="true" /> {text.clearSelection}
       </Button>
       {props.bulkActions && (
         <div className="ms-auto flex flex-wrap items-center gap-2">

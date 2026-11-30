@@ -21,6 +21,10 @@
       "types": "./dist/contract.d.ts",
       "default": "./dist/contract.js"
     },
+    "./drizzle": {
+      "types": "./dist/drizzle.d.ts",
+      "default": "./dist/drizzle.js"
+    },
     "./icons": {
       "types": "./dist/icons/index.d.ts",
       "default": "./dist/icons/index.js"
@@ -39,7 +43,9 @@
     "virtualized",
     "tailwind",
     "base-ui",
-    "shadcn"
+    "shadcn",
+    "drizzle",
+    "server-side"
   ],
   "scripts": {
     "build": "tsdown && pnpm build:css",
@@ -70,7 +76,8 @@
     "@tanstack/react-query": "^5.0.0",
     "react": ">=19",
     "react-dom": ">=19",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "drizzle-orm": ">=0.36"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
@@ -113,6 +120,9 @@
   },
   "peerDependenciesMeta": {
     "zod": {
+      "optional": true
+    },
+    "drizzle-orm": {
       "optional": true
     }
   },
@@ -172,6 +182,16 @@
       "name": "styles.css",
       "path": "dist/styles.css",
       "limit": "9 kB"
+    },
+    {
+      "name": "drizzle adapter",
+      "path": "dist/drizzle.js",
+      "import": "{ gridQuery }",
+      "limit": "3 kB",
+      "ignore": [
+        "drizzle-orm",
+        "zod"
+      ]
     }
   ]
 }

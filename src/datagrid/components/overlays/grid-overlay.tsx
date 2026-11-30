@@ -19,7 +19,7 @@ import { ALIGN_CLASS, columnStyle, pinnedEdgeClass } from "../../utils/style.ts"
  * filters. Stays in the visible part of the grid even when it's scrolled sideways.
  */
 export function GridOverlay({ viewportWidth }: { viewportWidth: number }) {
-  const { data, grid, props } = useGrid();
+  const { data, grid, props, text } = useGrid();
   const filtering =
     grid.state.filters.items.length > 0 ||
     grid.state.search !== "" ||
@@ -32,15 +32,15 @@ export function GridOverlay({ viewportWidth }: { viewportWidth: number }) {
       <Message
         icon={IconTriangleAlert}
         tone="bg-destructive/10 text-destructive"
-        title="Couldn't load the rows"
+        title={text.errorTitle}
         detail={
           data.error instanceof Error
             ? data.error.message
-            : "Check your connection and try again."
+            : text.errorDetail
         }
         action={
           <Button size="sm" variant="outline" onClick={data.refetch}>
-            <IconRefreshCw aria-hidden="true" /> Try again
+            <IconRefreshCw aria-hidden="true" /> {text.tryAgain}
           </Button>
         }
       />
@@ -49,8 +49,8 @@ export function GridOverlay({ viewportWidth }: { viewportWidth: number }) {
     content = (
       <Message
         icon={IconSearch}
-        title="No rows match"
-        detail="Try different words, or remove some filters."
+        title={text.noMatchTitle}
+        detail={text.noMatchDetail}
         action={
           <Button
             size="sm"
@@ -61,7 +61,7 @@ export function GridOverlay({ viewportWidth }: { viewportWidth: number }) {
               props.externalFilter?.clear();
             }}
           >
-            Clear filters and search
+            {text.clearFiltersAndSearch}
           </Button>
         }
       />
@@ -70,7 +70,7 @@ export function GridOverlay({ viewportWidth }: { viewportWidth: number }) {
     content = (
       <Message
         icon={IconInbox}
-        title={props.emptyTitle ?? "Nothing here yet"}
+        title={props.emptyTitle ?? text.emptyTitle}
         detail={props.emptyMessage}
         action={props.emptyAction}
       />

@@ -64,7 +64,7 @@ export async function GET(req: Request) {
 }
 ```
 
-Only let people sort and filter by columns you've mapped to database fields, and always bind values as query parameters. [Request contract](/tablergrid/docs/contract) describes every field and filter operator.
+With Drizzle ORM, [`tablergrid/drizzle`](/tablergrid/docs/drizzle) applies the whole request to a query for you, with the same results as a client-side grid. Otherwise, only let people sort and filter by columns you've mapped to database fields, and always bind values as query parameters. [Request contract](/tablergrid/docs/contract) describes every field and filter operator.
 
 ## Simple list endpoints
 

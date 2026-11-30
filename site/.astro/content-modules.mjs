@@ -5,6 +5,7 @@ export default new Map([
 ["src/content/docs/columns.mdx", () => import("astro:content-layer-deferred-module?astro%3Acontent-layer-deferred-module=&fileName=src%2Fcontent%2Fdocs%2Fcolumns.mdx&astroContentModuleFlag=true")],
 ["src/content/docs/contract.mdx", () => import("astro:content-layer-deferred-module?astro%3Acontent-layer-deferred-module=&fileName=src%2Fcontent%2Fdocs%2Fcontract.mdx&astroContentModuleFlag=true")],
 ["src/content/docs/datagrid-props.mdx", () => import("astro:content-layer-deferred-module?astro%3Acontent-layer-deferred-module=&fileName=src%2Fcontent%2Fdocs%2Fdatagrid-props.mdx&astroContentModuleFlag=true")],
+["src/content/docs/drizzle.mdx", () => import("astro:content-layer-deferred-module?astro%3Acontent-layer-deferred-module=&fileName=src%2Fcontent%2Fdocs%2Fdrizzle.mdx&astroContentModuleFlag=true")],
 ["src/content/docs/editing.mdx", () => import("astro:content-layer-deferred-module?astro%3Acontent-layer-deferred-module=&fileName=src%2Fcontent%2Fdocs%2Fediting.mdx&astroContentModuleFlag=true")],
 ["src/content/docs/export.mdx", () => import("astro:content-layer-deferred-module?astro%3Acontent-layer-deferred-module=&fileName=src%2Fcontent%2Fdocs%2Fexport.mdx&astroContentModuleFlag=true")],
 ["src/content/docs/grouping-and-totals.mdx", () => import("astro:content-layer-deferred-module?astro%3Acontent-layer-deferred-module=&fileName=src%2Fcontent%2Fdocs%2Fgrouping-and-totals.mdx&astroContentModuleFlag=true")],

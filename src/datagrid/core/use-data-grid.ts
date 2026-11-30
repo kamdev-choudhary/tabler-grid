@@ -21,6 +21,7 @@ import { useSavedViews } from "../state/use-saved-views.ts";
 import type { GridColumn } from "../types/column.ts";
 import type { DataGridProps, GridSelection } from "../types/grid.ts";
 import { buildColumnDefs } from "./columns.ts";
+import { mergeLocaleText, type GridLocaleText } from "./locale-text.ts";
 import { clampedPageIndex } from "../utils/pagination.ts";
 import {
   gridFeatures,
@@ -58,6 +59,8 @@ export type GridContextValue = {
   rowHeight: number;
   editing: CellEditingApi;
   views: ReturnType<typeof useSavedViews>;
+  /** Every word the grid shows: the defaults with the app's `localeText` on top. */
+  text: GridLocaleText;
   selection: GridSelection<AnyRow>;
   /** "Select all N" is on offer (something is selected, and more rows match than are). */
   canSelectAll: boolean;
@@ -85,12 +88,16 @@ export function useDataGrid<T>(props: DataGridProps<T>): GridContextValue {
     editing: Boolean(props.onCellEdit),
   };
 
+  const text = useMemo(() => mergeLocaleText(props.localeText), [props.localeText]);
+
   const grid = useGridState({
     columns,
     pageSizeOptions,
     checkboxSelection: flags.checkboxSelection,
     detailPanel: flags.detailPanel,
     initialState: props.initialState,
+    state: props.state,
+    onStateChange: props.onStateChange,
     stateKey: props.stateKey,
     syncUrl: Boolean(props.syncUrl),
   });
@@ -115,6 +122,7 @@ export function useDataGrid<T>(props: DataGridProps<T>): GridContextValue {
     state,
     onRequestChange: props.onRequestChange,
     onPageLoad: props.onPageLoad as ((page: GridPage<AnyRow>) => void) | undefined,
+    text,
   });
 
   const defs = useMemo(
@@ -282,6 +290,7 @@ export function useDataGrid<T>(props: DataGridProps<T>): GridContextValue {
   const editing = useCellEditing({
     onCellEdit: props.onCellEdit,
     rows: data.rows,
+    saveFailed: text.saveFailed,
   });
   const views = useSavedViews(props.stateKey);
 
@@ -299,6 +308,7 @@ export function useDataGrid<T>(props: DataGridProps<T>): GridContextValue {
     rowHeight: ROW_HEIGHTS[state.density],
     editing,
     views,
+    text,
     selection,
     canSelectAll,
     selectAll,

@@ -33,8 +33,10 @@ export function useCellEditing(options: {
   onCellEdit?: (edit: GridCellEdit<any>) => void | Promise<void>;
   /** When the rows change, saved values have arrived: drop the overrides. */
   rows: unknown;
+  /** Shown when a save fails without an Error message. */
+  saveFailed: string;
 }): CellEditingApi {
-  const { onCellEdit, rows } = options;
+  const { onCellEdit, rows, saveFailed } = options;
   const [editing, setEditing] = useState<CellEditingApi["editing"]>(null);
   // Saved values belong to the rows they were made on; new rows from the app replace them.
   const [overrideState, setOverrideState] = useState(() => ({
@@ -98,7 +100,7 @@ export function useCellEditing(options: {
               key,
               error instanceof Error
                 ? error.message
-                : "Couldn't save this change.",
+                : saveFailed,
             ),
           );
         } finally {
@@ -111,7 +113,7 @@ export function useCellEditing(options: {
       })();
       return null;
     },
-    [onCellEdit, setOverrides],
+    [onCellEdit, setOverrides, saveFailed],
   );
 
   return {

@@ -13,25 +13,26 @@ import {
 import { useGrid } from "../../core/context.ts";
 import type { GridDensity } from "../../types/grid.ts";
 
-const LABELS: Record<GridDensity, string> = {
-  compact: "Compact",
-  standard: "Standard",
-  comfortable: "Comfortable",
-};
+const DENSITIES: GridDensity[] = ["compact", "standard", "comfortable"];
 
 /** Row height: compact, standard or comfortable. */
 export function DensityMenu() {
-  const { grid } = useGrid();
+  const { grid, text } = useGrid();
+  const LABELS: Record<GridDensity, string> = {
+    compact: text.densityCompact,
+    standard: text.densityStandard,
+    comfortable: text.densityComfortable,
+  };
   return (
     <DropdownMenu>
-      <Tooltip label="Row density">
+      <Tooltip label={text.density}>
         <DropdownMenuTrigger
           render={
             <Button
               variant="ghost"
               size="icon-sm"
               className="text-muted-foreground hover:text-foreground aria-expanded:text-foreground"
-              aria-label={`Row density: ${LABELS[grid.state.density]}`}
+              aria-label={text.densityCurrent(LABELS[grid.state.density])}
             />
           }
         >
@@ -43,7 +44,7 @@ export function DensityMenu() {
           value={grid.state.density}
           onValueChange={(v) => grid.set("density", v as GridDensity)}
         >
-          {(Object.keys(LABELS) as GridDensity[]).map((d) => (
+          {DENSITIES.map((d) => (
             <DropdownMenuRadioItem key={d} value={d} closeOnClick>
               {LABELS[d]}
             </DropdownMenuRadioItem>

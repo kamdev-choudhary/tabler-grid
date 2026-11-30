@@ -1,0 +1,105 @@
+---
+title: Drizzle adapter
+description: Apply a grid's sort, filters, search and page to a Drizzle query, with the same results as a client-side grid.
+section: Reference
+order: 4
+---
+
+`tablergrid/drizzle` turns a grid request into the `where`, `orderBy`, `limit` and `offset` of a [Drizzle ORM](https://orm.drizzle.team) query. It works with PostgreSQL, MySQL and SQLite, and every filter operator returns the same rows a client-side grid would.
+
+```sh
+pnpm add drizzle-orm zod
+```
+
+## An endpoint
+
+```ts title="api/shipments.ts"
+import { count, sql } from "drizzle-orm";
+import { gridRequestSchema } from "tablergrid/contract";
+import { GRID_COUNT_LIMIT, gridQuery, GridQueryError, toGridPage, type DrizzleGridColumn } from "tablergrid/drizzle";
+import { db } from "./db";
+import { shipments } from "./schema";
+
+const columns = {
+  id: { column: shipments.id, type: "text", notNull: true },
+  customer: { column: shipments.customer, type: "text" },
+  status: { column: shipments.status, type: "select" },
+  weightKg: { column: shipments.weightKg, type: "number" },
+  shippedOn: { column: shipments.shippedOn, type: "date" },
+  createdAt: { column: shipments.createdAt, type: "date", dateKind: "timestamp", notNull: true },
+  insured: { column: sql`${shipments.policyId} is not null`, type: "boolean" },
+} satisfies Record<string, DrizzleGridColumn>;
+
+export async function GET(req: Request) {
+  try {
+    const request = gridRequestSchema.parse(Object.fromEntries(new URL(req.url).searchParams));
+    const q = gridQuery(request, {
+      columns,
+      defaultSort: [{ field: "createdAt", desc: true }],
+      tieBreaker: shipments.id,
+    });
+
+    const rows = await db
+      .select()
+      .from(shipments)
+      .where(q.where)
+      .orderBy(...q.orderBy)
+      .limit(q.limit)
+      .offset(q.offset);
+
+    // Count at most GRID_COUNT_LIMIT + 1 matches, so a huge table stays fast.
+    const matches = db
+      .select({ one: sql`1` })
+      .from(shipments)
+      .where(q.where)
+      .limit(GRID_COUNT_LIMIT + 1)
+      .as("matches");
+    const [result] = await db.select({ total: count() }).from(matches);
+
+    return Response.json(toGridPage(rows, result?.total ?? 0));
+  } catch (error) {
+    if (error instanceof GridQueryError) return Response.json({ message: error.message }, { status: 400 });
+    throw error;
+  }
+}
+```
+
+On the client, point a [data source](/tablergrid/docs/server-data) at the endpoint. Use the same field names in the grid's columns and in `columns` here.
+
+## Column map
+
+Only the fields you list can be sorted, filtered or searched. Anything else in a request throws a `GridQueryError`, whose `status` is 400. Every value is bound as a query parameter.
+
+| Option | | |
+| --- | --- | --- |
+| `column` | required | A table column or any SQL expression. |
+| `type` | required | `text`, `number`, `date`, `select` or `boolean`, matching the grid column. Filters using another type's operators are refused. |
+| `search` | `true` for text | Included in the search box. Only text columns can be searched. |
+| `notNull` | `false` | The value is never null. Sorting then needs no extra expression, so an index such as `(created_at desc, id desc)` can serve it. |
+| `dateKind` | `"day"` | `"day"` for a `date` column or `YYYY-MM-DD` text; `"timestamp"` for an instant. |
+
+## Options
+
+| Option | | |
+| --- | --- | --- |
+| `columns` | required | The column map above. |
+| `defaultSort` | | Used when the request has no sort. |
+| `tieBreaker` | | A unique column sorted last, in the first sort's direction, so pages never overlap. Usually the primary key. |
+| `dayStart` | midnight UTC | For timestamp columns: the instant a day starts. Return midnight in your business's time zone if it isn't UTC. |
+| `maxRows` | 10,000 | Pages starting past this many rows are refused. People narrow the list with filters or search instead. |
+
+## How filters behave
+
+The adapter follows the client-side rules exactly, and its tests check every operator against PostgreSQL:
+
+- Text comparisons ignore case. An empty value counts as empty text, so "does not contain x" includes rows with no value.
+- "Is not", "does not equal", "≠", "is none of" and "is not on" include rows with no value.
+- "Is empty" matches null and text made only of spaces.
+- `%`, `_` and `!` in a search or filter are matched literally.
+- Booleans treat a missing value as false.
+- Empty values sort last in both directions.
+- Date filters compare whole days. On a timestamp column, "is on 9 Nov" means from the start of 9 Nov to the start of 10 Nov, using `dayStart`.
+
+## Other ORMs
+
+The adapter is about 250 lines, in `src/drizzle.ts`. To support Kysely, Prisma or plain SQL, the same rules apply: map fields to known columns, refuse anything else, and bind every value.

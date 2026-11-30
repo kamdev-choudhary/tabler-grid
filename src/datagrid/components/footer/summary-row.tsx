@@ -1,23 +1,14 @@
 import { cn } from "../../../cn.ts";
 import { useGrid } from "../../core/context.ts";
 import { columnAlign, formatAggregate } from "../../core/format.ts";
-import type { GridAggregation } from "../../types/column.ts";
 import { ALIGN_CLASS, columnStyle, pinnedEdgeClass } from "../../utils/style.ts";
-
-const LABELS: Record<GridAggregation, string> = {
-  sum: "Total",
-  avg: "Average",
-  min: "Min",
-  max: "Max",
-  count: "Count",
-};
 
 /**
  * Totals of the filtered rows for columns with `aggregation`, stuck to the bottom of the
  * scrolling area. Client-side grids only (a server grid has only one page loaded).
  */
 export function SummaryRow() {
-  const { table, columns, serverSide, data } = useGrid();
+  const { table, columns, serverSide, data, text } = useGrid();
   if (
     serverSide ||
     data.rows.length === 0 ||
@@ -56,12 +47,12 @@ export function SummaryRow() {
               {def && aggregation && (
                 <>
                   <span className="text-xs text-muted-foreground">
-                    {LABELS[aggregation]}
+                    {text.aggregations[aggregation]}
                   </span>
                   <span className="truncate font-medium text-foreground tabular-nums">
                     {aggregation === "count"
                       ? String(column.getAggregationValue() ?? 0)
-                      : formatAggregate(def, column.getAggregationValue())}
+                      : formatAggregate(def, column.getAggregationValue(), text)}
                   </span>
                 </>
               )}

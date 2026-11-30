@@ -4,6 +4,7 @@ export default defineConfig({
   entry: {
     index: "src/index.ts",
     contract: "src/contract.ts",
+    drizzle: "src/drizzle.ts",
     "icons/index": "src/icons/index.ts",
   },
   format: "esm",

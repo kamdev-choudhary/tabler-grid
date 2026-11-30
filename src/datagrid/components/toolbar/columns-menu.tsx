@@ -16,10 +16,11 @@ import {
 } from "../../../icons/glyphs.ts";
 import { useGrid } from "../../core/context.ts";
 import { headerName } from "../../core/format.ts";
+import { formatCount } from "../../core/locale.ts";
 
 /** Show or hide columns, and put columns back how they started. */
 export function ColumnsMenu() {
-  const { table, grid } = useGrid();
+  const { table, grid, text } = useGrid();
   const columns = table
     .getAllLeafColumns()
     .filter((c) => c.columnDef.meta?.column && c.getCanHide());
@@ -27,7 +28,7 @@ export function ColumnsMenu() {
 
   return (
     <DropdownMenu>
-      <Tooltip label="Columns">
+      <Tooltip label={text.columns}>
         <DropdownMenuTrigger
           render={
             <Button
@@ -36,8 +37,11 @@ export function ColumnsMenu() {
               className="relative text-muted-foreground hover:text-foreground aria-expanded:text-foreground"
               aria-label={
                 hidden > 0
-                  ? `Columns (${columns.length - hidden} of ${columns.length} shown)`
-                  : "Columns"
+                  ? text.columnsShown(
+                      formatCount(columns.length - hidden),
+                      formatCount(columns.length),
+                    )
+                  : text.columns
               }
             />
           }
@@ -56,7 +60,7 @@ export function ColumnsMenu() {
         className="max-h-96 w-56 overflow-y-auto"
       >
         <MenuNote className="text-xs font-normal text-muted-foreground">
-          Drag headers to reorder. Use a header's ⋮ menu to pin.
+          {text.columnsHint}
         </MenuNote>
         <DropdownMenuSeparator />
         {columns.map((column) => (
@@ -77,7 +81,7 @@ export function ColumnsMenu() {
             )
           }
         >
-          <IconEye /> Show all
+          <IconEye /> {text.showAllColumns}
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => {
@@ -87,7 +91,7 @@ export function ColumnsMenu() {
             grid.set("columnSizing", grid.start.columnSizing);
           }}
         >
-          <IconRotateCcw /> Reset columns
+          <IconRotateCcw /> {text.resetColumns}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

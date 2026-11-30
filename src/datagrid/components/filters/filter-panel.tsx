@@ -1,8 +1,4 @@
-import {
-  GRID_OPERATOR_LABELS,
-  type GridFilterItem,
-  type GridFilterOperator,
-} from "../../contract.ts";
+import type { GridFilterItem, GridFilterOperator } from "../../contract.ts";
 import { Badge } from "../../../ui/badge.tsx";
 import { Button } from "../../../ui/button.tsx";
 import { Tooltip } from "../../../ui/tooltip.tsx";
@@ -46,11 +42,6 @@ export const newFilterItem = (column: GridColumn<AnyRow>): GridFilterItem => ({
 });
 
 /** The Filters button and its panel: conditions combined with AND ("all") or OR ("any"). */
-const LOGIC_ITEMS = [
-  { value: "and", label: "Match all filters" },
-  { value: "or", label: "Match any filter" },
-];
-
 export function FilterPanel({
   open,
   onOpenChange,
@@ -58,7 +49,11 @@ export function FilterPanel({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { grid, columns, props } = useGrid();
+  const { grid, columns, props, text } = useGrid();
+  const LOGIC_ITEMS = [
+    { value: "and", label: text.filterLogicAnd },
+    { value: "or", label: text.filterLogicOr },
+  ];
   const { filters } = grid.state;
   const filterable = columns.filter((c) => c.filterable !== false);
   const byField = new Map(filterable.map((c) => [c.field, c]));
@@ -79,11 +74,11 @@ export function FilterPanel({
         column.field,
         [...seen]
           .toSorted()
-          .map((v) => ({ value: v, label: formatByType(column, v) })),
+          .map((v) => ({ value: v, label: formatByType(column, v, text) })),
       );
     }
     return result;
-  }, [columns, props.rows]);
+  }, [columns, props.rows, text]);
 
   const setItems = (update: (items: GridFilterItem[]) => GridFilterItem[]) =>
     grid.set("filters", (f) => ({ ...f, items: update(f.items) }));
@@ -106,14 +101,14 @@ export function FilterPanel({
         onOpenChange(next);
       }}
     >
-      <Tooltip label="Filters">
+      <Tooltip label={text.filters}>
         <PopoverTrigger
           render={
             <Button
               variant="ghost"
               size="icon-sm"
               className="relative text-muted-foreground hover:text-foreground aria-expanded:text-foreground"
-              aria-label={active > 0 ? `Filters (${active} active)` : "Filters"}
+              aria-label={active > 0 ? text.filtersActive(String(active)) : text.filters}
             />
           }
         >
@@ -133,7 +128,7 @@ export function FilterPanel({
         className="w-[min(40rem,calc(100vw-2rem))] p-0"
       >
         <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
-          <p className="font-medium text-foreground">Filters</p>
+          <p className="font-medium text-foreground">{text.filters}</p>
           {active > 1 && props.enableFilterLogic !== false && (
             <Select
               items={LOGIC_ITEMS}
@@ -149,7 +144,7 @@ export function FilterPanel({
               <SelectTrigger
                 size="sm"
                 className="w-44"
-                aria-label="How filters combine"
+                aria-label={text.filterLogic}
               >
                 <SelectValue />
               </SelectTrigger>
@@ -167,7 +162,7 @@ export function FilterPanel({
         <div className="max-h-[50vh] space-y-2 overflow-y-auto p-4">
           {active === 0 && (
             <p className="text-sm text-muted-foreground">
-              No filters yet. Add one to narrow the rows.
+              {text.filtersEmpty}
             </p>
           )}
           {filters.items.map((item, index) => {
@@ -180,10 +175,10 @@ export function FilterPanel({
               >
                 <span className="w-10 shrink-0 text-xs text-muted-foreground">
                   {index === 0
-                    ? "Where"
+                    ? text.filterWhere
                     : filters.logic === "and"
-                      ? "And"
-                      : "Or"}
+                      ? text.filterAnd
+                      : text.filterOr}
                 </span>
                 <Select
                   items={filterable.map((c) => ({
@@ -201,7 +196,7 @@ export function FilterPanel({
                   <SelectTrigger
                     size="sm"
                     className="w-36 shrink-0"
-                    aria-label="Column"
+                    aria-label={text.filterColumn}
                   >
                     <SelectValue />
                   </SelectTrigger>
@@ -216,7 +211,7 @@ export function FilterPanel({
                 <Select
                   items={filterOperators(column).map((op) => ({
                     value: op,
-                    label: GRID_OPERATOR_LABELS[op],
+                    label: text.operators[op],
                   }))}
                   value={item.operator}
                   onValueChange={(operator) => {
@@ -230,14 +225,14 @@ export function FilterPanel({
                   <SelectTrigger
                     size="sm"
                     className="w-36 shrink-0"
-                    aria-label="Condition"
+                    aria-label={text.filterCondition}
                   >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {filterOperators(column).map((op) => (
                       <SelectItem key={op} value={op}>
-                        {GRID_OPERATOR_LABELS[op]}
+                        {text.operators[op]}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -256,7 +251,7 @@ export function FilterPanel({
                   variant="ghost"
                   size="icon-sm"
                   className="shrink-0"
-                  aria-label={`Remove filter on ${headerName(column)}`}
+                  aria-label={text.removeFilterOn(headerName(column))}
                   onClick={() =>
                     setItems((items) => items.filter((_, i) => i !== index))
                   }
@@ -277,7 +272,7 @@ export function FilterPanel({
               setItems((items) => [...items, newFilterItem(filterable[0]!)])
             }
           >
-            <IconPlus aria-hidden="true" /> Add filter
+            <IconPlus aria-hidden="true" /> {text.addFilter}
           </Button>
           {active > 0 && (
             <Button
@@ -285,7 +280,7 @@ export function FilterPanel({
               size="sm"
               onClick={() => setItems(() => [])}
             >
-              Clear all
+              {text.clearAllFilters}
             </Button>
           )}
         </div>

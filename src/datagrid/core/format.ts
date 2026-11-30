@@ -2,6 +2,7 @@
 import { GRID_FILTER_OPERATORS, type GridColumnType, type GridFilterOperator } from "../contract.ts";
 import { formatDate, formatNumber } from "./locale.ts";
 import type { GridAlign, GridColumn } from "../types/column.ts";
+import { DEFAULT_LOCALE_TEXT, type BooleanText } from "./locale-text.ts";
 
 export const columnType = <T>(column: GridColumn<T>): GridColumnType =>
   column.type ?? "text";
@@ -31,23 +32,29 @@ export function formatCellValue<T>(
   column: GridColumn<T>,
   value: unknown,
   row: T,
+  text: BooleanText = DEFAULT_LOCALE_TEXT,
 ): string {
   if (column.valueFormatter) return column.valueFormatter(value, row);
-  return formatByType(column, value);
+  return formatByType(column, value, text);
 }
 
 /** A total (summary row, group rows): the column's aggregationFormatter, else its type's format. */
 export function formatAggregate<T>(
   column: GridColumn<T>,
   value: unknown,
+  text: BooleanText = DEFAULT_LOCALE_TEXT,
 ): string {
   if (column.aggregationFormatter && typeof value === "number")
     return column.aggregationFormatter(value);
-  return formatByType(column, value);
+  return formatByType(column, value, text);
 }
 
-/** Format without a row (aggregates, filter chips). */
-export function formatByType<T>(column: GridColumn<T>, value: unknown): string {
+/** Format without a row (aggregates, filter chips). `text` names booleans in the grid's language. */
+export function formatByType<T>(
+  column: GridColumn<T>,
+  value: unknown,
+  text: BooleanText = DEFAULT_LOCALE_TEXT,
+): string {
   if (value === null || value === undefined || value === "") return "";
   switch (columnType(column)) {
     case "number": {
@@ -63,7 +70,7 @@ export function formatByType<T>(column: GridColumn<T>, value: unknown): string {
       return date ? formatDate(date) : String(value);
     }
     case "boolean":
-      return value ? "Yes" : "No";
+      return value ? text.yes : text.no;
     case "select":
       return (
         column.options?.find((o) => o.value === String(value))?.label ??

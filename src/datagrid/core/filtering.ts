@@ -4,6 +4,7 @@
  */
 import { matchesFilterModel, type GridFilterModel } from "../contract.ts";
 import type { GridColumn } from "../types/column.ts";
+import { DEFAULT_LOCALE_TEXT, type BooleanText } from "./locale-text.ts";
 import {
   columnType,
   formatCellValue,
@@ -16,6 +17,7 @@ export function filterRows<T>(
   columns: readonly GridColumn<T>[],
   filters: GridFilterModel,
   search: string,
+  text: BooleanText = DEFAULT_LOCALE_TEXT,
 ): readonly T[] {
   const byField = new Map(columns.map((c) => [c.field, c]));
   const needle = search.trim().toLocaleLowerCase();
@@ -39,7 +41,7 @@ export function filterRows<T>(
       return false;
     if (!needle) return true;
     return searchable.some((column) =>
-      formatCellValue(column, getCellValue(column, row), row)
+      formatCellValue(column, getCellValue(column, row), row, text)
         .toLocaleLowerCase()
         .includes(needle),
     );

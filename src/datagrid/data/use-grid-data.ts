@@ -14,6 +14,7 @@ import {
 } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
 import { filterRows } from "../core/filtering.ts";
+import type { BooleanText } from "../core/locale-text.ts";
 import type { GridColumn } from "../types/column.ts";
 import type {
   GridPaginationMode,
@@ -56,8 +57,12 @@ export function useGridData<T>(options: {
   state: GridState;
   onRequestChange?: (request: GridRequest) => void;
   onPageLoad?: (page: GridPage<T>) => void;
+  /** Search matches booleans by the words the grid shows for them. */
+  text: BooleanText;
 }): GridData<T> {
   const { columns, rows, dataSource, paginationMode, state } = options;
+  // The words, not the object: apps often pass localeText inline, a new object each render.
+  const { yes, no } = options.text;
   const server = dataSource !== undefined;
   const infinite = server && paginationMode === "infinite";
 
@@ -77,8 +82,8 @@ export function useGridData<T>(options: {
     () =>
       server
         ? NO_ROWS
-        : filterRows(rows ?? NO_ROWS, columns, state.filters, state.search),
-    [server, rows, columns, state.filters, state.search],
+        : filterRows(rows ?? NO_ROWS, columns, state.filters, state.search, { yes, no }),
+    [server, rows, columns, state.filters, state.search, yes, no],
   );
 
   // --- server, one page at a time ------------------------------------------------------------

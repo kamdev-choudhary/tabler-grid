@@ -25,7 +25,7 @@ export function GridToolbar({
   filtersOpen: boolean;
   onFiltersOpenChange: (open: boolean) => void;
 }) {
-  const { flags, props, data } = useGrid();
+  const { flags, props, data, text } = useGrid();
   return (
     <div className="flex min-h-12 flex-wrap items-center gap-2 border-b px-3 py-2">
       {props.toolbarActions}
@@ -33,7 +33,7 @@ export function GridToolbar({
         <IconLoaderCircle
           size={16}
           className="animate-spin text-muted-foreground"
-          aria-label="Loading"
+          aria-label={text.loading}
         />
       )}
       <div className="ms-auto flex items-center gap-0.5">
@@ -64,6 +64,7 @@ function RefreshButton({
   onRefresh: () => unknown;
   busy: boolean;
 }) {
+  const { text } = useGrid();
   const [pending, setPending] = useState(false);
   const spinning = pending || busy;
   async function refresh() {
@@ -75,12 +76,12 @@ function RefreshButton({
     }
   }
   return (
-    <Tooltip label="Refresh">
+    <Tooltip label={text.refresh}>
       <Button
         variant="ghost"
         size="icon-sm"
         className="text-muted-foreground hover:text-foreground"
-        aria-label={spinning ? "Refreshing" : "Refresh"}
+        aria-label={spinning ? text.refreshing : text.refresh}
         disabled={pending}
         onClick={() => void refresh()}
       >

@@ -22,15 +22,11 @@ import {
   IconChevronDown,
 } from "../../../icons/glyphs.ts";
 import { useState } from "react";
+import { useGrid } from "../../core/context.ts";
 import { columnType, headerName } from "../../core/format.ts";
 import type { AnyRow } from "../../core/features.ts";
 import { useDebouncedCallback } from "../../hooks/use-debounced-callback.ts";
 import type { GridColumn, GridOption } from "../../types/column.ts";
-
-const BOOLEAN_ITEMS = [
-  { value: "true", label: "Yes" },
-  { value: "false", label: "No" },
-];
 
 type Value = GridFilterItem["value"];
 
@@ -47,8 +43,13 @@ export function FilterValueInput({
   options: readonly GridOption[];
   onChange: (value: Value) => void;
 }) {
+  const { text } = useGrid();
   const type = columnType(column);
-  const label = `${headerName(column)} filter value`;
+  const label = text.filterValue(headerName(column));
+  const BOOLEAN_ITEMS = [
+    { value: "true", label: text.yes },
+    { value: "false", label: text.no },
+  ];
   if (GRID_VALUELESS_OPERATORS.has(item.operator))
     return <div className="flex-1" />;
 
@@ -62,7 +63,7 @@ export function FilterValueInput({
         }}
       >
         <SelectTrigger size="sm" className="w-full flex-1" aria-label={label}>
-          <SelectValue placeholder="Choose" />
+          <SelectValue placeholder={text.filterChoose} />
         </SelectTrigger>
         <SelectContent>
           {BOOLEAN_ITEMS.map((o) => (
@@ -85,7 +86,7 @@ export function FilterValueInput({
           >
             <span className="truncate">
               {chosen.length === 0
-                ? "Choose values"
+                ? text.filterChooseValues
                 : chosen
                     .map((v) => options.find((o) => o.value === v)?.label ?? v)
                     .join(", ")}
@@ -128,7 +129,7 @@ export function FilterValueInput({
           className="w-full min-w-0 flex-1"
           aria-label={label}
         >
-          <SelectValue placeholder="Choose" />
+          <SelectValue placeholder={text.filterChoose} />
         </SelectTrigger>
         <SelectContent>
           {options.map((o) => (
@@ -149,15 +150,15 @@ export function FilterValueInput({
       <div className="flex min-w-0 flex-1 items-center gap-1">
         <TextValue
           type={inputType}
-          label={`${label}, from`}
-          placeholder="From"
+          label={text.filterValueFrom(headerName(column))}
+          placeholder={text.filterFromPlaceholder}
           value={from ?? ""}
           onChange={(v) => onChange([parse(type, v), to ?? null])}
         />
         <TextValue
           type={inputType}
-          label={`${label}, to`}
-          placeholder="To"
+          label={text.filterValueTo(headerName(column))}
+          placeholder={text.filterToPlaceholder}
           value={to ?? ""}
           onChange={(v) => onChange([from ?? null, parse(type, v)])}
         />
@@ -168,7 +169,7 @@ export function FilterValueInput({
     <TextValue
       type={inputType}
       label={label}
-      placeholder={type === "text" ? "Value" : undefined}
+      placeholder={type === "text" ? text.filterValuePlaceholder : undefined}
       value={
         typeof item.value === "string" || typeof item.value === "number"
           ? item.value

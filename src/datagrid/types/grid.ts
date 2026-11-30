@@ -1,6 +1,7 @@
 import type { GridFilterModel, GridPage, GridRequest } from "../contract.ts";
 import type { ReactNode } from "react";
 import type { GridColumn } from "./column.ts";
+import type { GridLocaleTextOverrides } from "../core/locale-text.ts";
 
 export type GridDensity = "compact" | "standard" | "comfortable";
 
@@ -139,8 +140,25 @@ export interface DataGridProps<TRow> {
   syncUrl?: boolean;
   /** Starting state (merged over the defaults from the columns). */
   initialState?: Partial<GridState>;
+  /**
+   * Controlled state. Each key given here is the app's: the grid shows it and reports changes
+   * through `onStateChange` instead of keeping its own. Keys left out stay with the grid.
+   */
+  state?: Partial<GridState>;
+  /**
+   * Every change to the grid's state, controlled or not, with the whole next state (also when a
+   * saved view is applied, Reset is used, or the URL differs from the defaults on load).
+   * Reported after render.
+   */
+  onStateChange?: (state: GridState) => void;
 
-  /** Search box placeholder. Default "Search…". */
+  /**
+   * The grid's words in another language. Any key left out keeps its English default; see
+   * `DEFAULT_LOCALE_TEXT`. `searchPlaceholder` and `emptyTitle` props win over their keys here.
+   */
+  localeText?: GridLocaleTextOverrides;
+
+  /** Search box placeholder. Default "Search…" (or `localeText.searchPlaceholder`). */
   searchPlaceholder?: string;
 
   /** Each default true (grouping only applies to client-side grids). */

@@ -27,6 +27,7 @@ export function GridFooter() {
     serverSide,
     pageSizeOptions,
     selection,
+    text,
   } = useGrid();
   const { pageIndex, pageSize } = grid.state.pagination;
   const total = serverSide ? data.rowCount : table.getRowCount();
@@ -41,13 +42,13 @@ export function GridFooter() {
   let summary: string;
   if (infinite)
     summary = serverSide
-      ? `${formatCount(data.rows.length)} of ${totalLabel} rows loaded`
-      : `${formatCount(total)} rows`;
-  else if (total === 0) summary = "No rows";
+      ? text.rowsLoaded(formatCount(data.rows.length), totalLabel)
+      : text.rowCount(formatCount(total));
+  else if (total === 0) summary = text.noRows;
   else {
     const from = pageIndex * pageSize + 1;
     const to = Math.min(total, (pageIndex + 1) * pageSize);
-    summary = `${formatCount(from)}–${formatCount(to)} of ${totalLabel}`;
+    summary = text.paginationRange(formatCount(from), formatCount(to), totalLabel);
   }
 
   const pageCount = Math.max(1, table.getPageCount());
@@ -58,12 +59,12 @@ export function GridFooter() {
         <span className="tabular-nums">{summary}</span>
         {filteredOut && (
           <span className="tabular-nums">
-            (filtered from {formatCount(data.totalCount ?? 0)})
+            {text.filteredFrom(formatCount(data.totalCount ?? 0))}
           </span>
         )}
         {selection.ids.length > 0 && (
           <span className="text-foreground tabular-nums">
-            · {formatCount(selection.ids.length)} selected
+            {text.footerSelected(formatCount(selection.ids.length))}
           </span>
         )}
         {data.isFetchingNextPage && (
@@ -73,7 +74,7 @@ export function GridFooter() {
               className="animate-spin"
               aria-hidden="true"
             />
-            Loading more…
+            {text.loadingMore}
           </span>
         )}
       </p>
@@ -81,7 +82,7 @@ export function GridFooter() {
       {!infinite && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div className="flex items-center gap-2">
-            Rows per page
+            {text.rowsPerPage}
             <Select
               items={pageSizeOptions.map((size) => ({
                 value: String(size),
@@ -96,7 +97,7 @@ export function GridFooter() {
               <SelectTrigger
                 size="sm"
                 className="w-20"
-                aria-label="Rows per page"
+                aria-label={text.rowsPerPage}
               >
                 <SelectValue />
               </SelectTrigger>
@@ -110,29 +111,29 @@ export function GridFooter() {
             </Select>
           </div>
           <span className="tabular-nums">
-            Page {formatCount(pageIndex + 1)} of {formatCount(pageCount)}
+            {text.pageOf(formatCount(pageIndex + 1), formatCount(pageCount))}
           </span>
-          <nav aria-label="Pages" className="flex items-center gap-0.5">
+          <nav aria-label={text.pages} className="flex items-center gap-0.5">
             <PageButton
-              label="First page"
+              label={text.firstPage}
               icon={IconChevronsLeft}
               disabled={!table.getCanPreviousPage()}
               onClick={() => table.firstPage()}
             />
             <PageButton
-              label="Previous page"
+              label={text.previousPage}
               icon={IconChevronLeft}
               disabled={!table.getCanPreviousPage()}
               onClick={() => table.previousPage()}
             />
             <PageButton
-              label="Next page"
+              label={text.nextPage}
               icon={IconChevronRight}
               disabled={!table.getCanNextPage()}
               onClick={() => table.nextPage()}
             />
             <PageButton
-              label="Last page"
+              label={text.lastPage}
               icon={IconChevronsRight}
               disabled={!table.getCanNextPage()}
               onClick={() => table.lastPage()}

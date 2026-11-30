@@ -14,7 +14,7 @@ import { useDebouncedCallback } from "../../hooks/use-debounced-callback.ts";
  * Waits for a pause in typing before filtering.
  */
 export function SearchBox() {
-  const { grid, props } = useGrid();
+  const { grid, props, text } = useGrid();
   const committed = grid.state.search;
   const [draft, setDraft] = useState(committed);
   const [open, setOpen] = useState(Boolean(committed));
@@ -38,13 +38,13 @@ export function SearchBox() {
 
   if (!open)
     return (
-      <Tooltip label="Search">
+      <Tooltip label={text.search}>
         <Button
           type="button"
           variant="ghost"
           size="icon-sm"
           className="text-muted-foreground hover:text-foreground aria-expanded:text-foreground"
-          aria-label="Search rows"
+          aria-label={text.searchRows}
           onClick={() => setOpen(true)}
         >
           <IconSearch aria-hidden="true" />
@@ -61,11 +61,11 @@ export function SearchBox() {
       />
       <input
         type="search"
-        aria-label="Search rows"
+        aria-label={text.searchRows}
         autoComplete="off"
         data-1p-ignore
         data-lpignore="true"
-        placeholder={props.searchPlaceholder ?? "Search…"}
+        placeholder={props.searchPlaceholder ?? text.searchPlaceholder}
         // Opened by a click on the icon: the next thing is typing.
         // oxlint-disable-next-line jsx-a11y/no-autofocus
         autoFocus
@@ -92,7 +92,7 @@ export function SearchBox() {
       {draft && (
         <button
           type="button"
-          aria-label="Clear search"
+          aria-label={text.clearSearch}
           onClick={clear}
           className="absolute end-1.5 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors duration-200 ease-standard hover:bg-foreground/8 hover:text-foreground active:bg-foreground/12"
         >
