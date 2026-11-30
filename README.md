@@ -9,10 +9,10 @@ Built on [TanStack Table v9](https://tanstack.com/table), [TanStack Virtual](htt
 ## Install
 
 ```sh
-pnpm add tablergrid @tanstack/react-query
+pnpm add tablergrid
 ```
 
-Peer dependencies: `react` and `react-dom` 19 or later, `@tanstack/react-query` 5, and optionally `zod` 4 (server schemas) and `drizzle-orm` (the Drizzle adapter).
+Peer dependencies: `react` and `react-dom` 19 or later. Optional: `zod` 4 (server schemas), `drizzle-orm` (the Drizzle adapter) and `@tanstack/react-query` 5 (the `useGridQuery` helper). The grid needs no data library or provider.
 
 ## Styles
 
@@ -45,9 +45,7 @@ const columns = defineColumns<Shipment>([
 <DataGrid rows={shipments} columns={columns} getRowId={(s) => s.id} />;
 ```
 
-The app needs a `QueryClientProvider` from `@tanstack/react-query`.
-
-For server-side data, pass a `dataSource` instead of `rows`, and parse the request on your API with `gridRequestSchema` from `tablergrid/contract`. With Drizzle ORM, `gridQuery` from `tablergrid/drizzle` applies sort, filters, search and paging for you, with the same results as a client-side grid. See [Server-side data](https://kamdev-choudhary.github.io/tablergrid/docs/server-data).
+For server-side data, pass a `dataSource` (the grid loads, caches and cancels pages itself), or pass `rows` with `rowCount` and load pages with any library through `onRequestChange`. Parse the request on your API with `gridRequestSchema` from `tablergrid/contract`. With Drizzle ORM, `gridQuery` from `tablergrid/drizzle` applies sort, filters, search and paging for you, with the same results as a client-side grid. See [Server-side data](https://kamdev-choudhary.github.io/tablergrid/docs/server-data).
 
 ## Entry points
 
@@ -55,6 +53,7 @@ For server-side data, pass a `dataSource` instead of `rows`, and parse the reque
 | --- | --- |
 | `tablergrid` | `DataGrid`, `defineColumns`, `actionsColumn`, `listSource`, `encodeGridRequest`, `GridSelect` and the types |
 | `tablergrid/contract` | The request contract for your API: types, helpers and zod schemas. No React. |
+| `tablergrid/react-query` | Optional `useGridQuery` hook for TanStack Query users |
 | `tablergrid/drizzle` | Applies a grid request to a Drizzle ORM query (PostgreSQL, MySQL, SQLite) |
 | `tablergrid/icons` | The grid's icons, each a separate export |
 | `tablergrid/tailwind.css` | For Tailwind CSS v4 apps |

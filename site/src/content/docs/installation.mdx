@@ -8,16 +8,19 @@ order: 2
 ## Install
 
 ```sh
-pnpm add tablergrid @tanstack/react-query
+pnpm add tablergrid
 ```
 
-With npm or Yarn, use `npm install tablergrid @tanstack/react-query` or `yarn add tablergrid @tanstack/react-query`.
+With npm or Yarn: `npm install tablergrid` or `yarn add tablergrid`.
 
-| Peer dependency | Version | Why |
+| Peer dependency | Version | |
 | --- | --- | --- |
-| `react`, `react-dom` | 19 or later | The grid is a React component. |
-| `@tanstack/react-query` | 5 | Server data loads through it. Client-only grids still need a `QueryClientProvider`. |
-| `zod` | 4, optional | Only for the server schemas in [`tablergrid/contract`](/tablergrid/docs/contract). |
+| `react`, `react-dom` | 19 or later | Required. |
+| `zod` | 4 | Optional. Only for the server schemas in [`tablergrid/contract`](/tablergrid/docs/contract). |
+| `drizzle-orm` | 0.36 or later | Optional. Only for [`tablergrid/drizzle`](/tablergrid/docs/drizzle). |
+| `@tanstack/react-query` | 5 | Optional. Only for the [`useGridQuery`](/tablergrid/docs/server-data#with-tanstack-query) helper. |
+
+The grid needs no data library and no provider. Load data however your app already does.
 
 ## Add the styles
 
@@ -36,22 +39,6 @@ import "tablergrid/styles.css";
 ```
 
 [Styling](/tablergrid/docs/styling) covers both options, theming and dark mode.
-
-## Provide a QueryClient
-
-The grid uses TanStack Query for server data, so wrap your app in a `QueryClientProvider` once. If your app already has one, you're done.
-
-```tsx title="main.tsx"
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-
-const queryClient = new QueryClient();
-
-createRoot(document.getElementById("root")!).render(
-  <QueryClientProvider client={queryClient}>
-    <App />
-  </QueryClientProvider>,
-);
-```
 
 ## Render a grid
 
