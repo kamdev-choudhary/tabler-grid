@@ -28,7 +28,10 @@ import { exportCsv } from "../../export/csv.ts";
 import { exportExcel } from "../../export/excel.ts";
 import { formatCount, gridLocale } from "../../core/locale.ts";
 
-/** Download what's shown, the selection, or (server grids) every matching row. */
+/**
+ * Download what's shown (the page, or in lazy mode the loaded rows), the selection, or (server
+ * grids) every matching row.
+ */
 export function ExportMenu() {
   const grid = useGrid();
   const { serverSide, selection, data, props, text } = grid;
@@ -70,7 +73,10 @@ export function ExportMenu() {
     ? [
         {
           scope: "shown",
-          label: text.exportThisPage(data.rows.length, count(data.rows.length)),
+          label: (data.lazy ? text.exportLoaded : text.exportThisPage)(
+            data.rows.length,
+            count(data.rows.length),
+          ),
         },
         // Every matching row needs a way to fetch them: only a data source has one.
         ...(props.dataSource

@@ -133,54 +133,65 @@ const LOADING_ROWS = 8;
  * the header and the rows that replace them), so nothing jumps when the data arrives.
  */
 function LoadingRows() {
-  const { table, byField, rowHeight } = useGrid();
+  const { rowHeight } = useGrid();
+  return (
+    <div aria-hidden="true">
+      {Array.from({ length: LOADING_ROWS }, (_, r) => (
+        <div key={r} className="flex border-b" style={{ height: rowHeight }}>
+          <PlaceholderCells row={r} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * One row's placeholder cells (also lazy mode's rows not loaded yet). `cellProps` gives each
+ * cell its grid role and keyboard attributes when it's part of the grid's structure.
+ */
+export function PlaceholderCells({
+  row,
+  cellProps,
+}: {
+  row: number;
+  cellProps?: (col: number) => object;
+}) {
+  const { table, byField } = useGrid();
   const columns = [
     ...table.getStartVisibleLeafColumns(),
     ...table.getCenterVisibleLeafColumns(),
     ...table.getEndVisibleLeafColumns(),
   ];
-  return (
-    <div aria-hidden="true">
-      {Array.from({ length: LOADING_ROWS }, (_, r) => (
-        <div key={r} className="flex border-b" style={{ height: rowHeight }}>
-          {columns.map((column, c) => {
-            const def = byField.get(column.id);
-            const box =
-              column.id === SELECT_COLUMN || column.id === DETAIL_COLUMN;
-            // A column without a heading (e.g. a row's action menu) has nothing to stand in for.
-            const empty = !box && def?.headerName === "";
-            return (
-              <div
-                key={column.id}
-                style={columnStyle(column)}
-                className={cn(
-                  "flex h-full shrink-0 items-center overflow-hidden px-4",
-                  column.getIsPinned() && "bg-card",
-                  pinnedEdgeClass(column),
-                  box
-                    ? "justify-center px-0"
-                    : def && ALIGN_CLASS[columnAlign(def)],
-                )}
-              >
-                {box ? (
-                  <Skeleton className="size-[1.125rem] rounded-[0.3rem]" />
-                ) : (
-                  !empty && (
-                    <Skeleton
-                      className="h-3 rounded-full"
-                      style={{
-                        width: BAR_WIDTHS[(r + c * 2) % BAR_WIDTHS.length],
-                      }}
-                    />
-                  )
-                )}
-              </div>
-            );
-          })}
-        </div>
-      ))}
-    </div>
-  );
+  return columns.map((column, c) => {
+    const def = byField.get(column.id);
+    const box = column.id === SELECT_COLUMN || column.id === DETAIL_COLUMN;
+    // A column without a heading (e.g. a row's action menu) has nothing to stand in for.
+    const empty = !box && def?.headerName === "";
+    return (
+      <div
+        key={column.id}
+        {...cellProps?.(c + 1)}
+        style={columnStyle(column)}
+        className={cn(
+          "flex h-full shrink-0 items-center overflow-hidden px-4 outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset",
+          column.getIsPinned() && "bg-card",
+          pinnedEdgeClass(column),
+          box ? "justify-center px-0" : def && ALIGN_CLASS[columnAlign(def)],
+        )}
+      >
+        {box ? (
+          <Skeleton className="size-[1.125rem] rounded-[0.3rem]" />
+        ) : (
+          !empty && (
+            <Skeleton
+              className="h-3 rounded-full"
+              style={{ width: BAR_WIDTHS[(row + c * 2) % BAR_WIDTHS.length] }}
+            />
+          )
+        )}
+      </div>
+    );
+  });
 }
 
 function Message({

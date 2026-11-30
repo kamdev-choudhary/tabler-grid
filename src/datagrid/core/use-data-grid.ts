@@ -73,9 +73,16 @@ export function useDataGrid<T>(props: DataGridProps<T>): GridContextValue {
   const columns = props.columns as readonly GridColumn<AnyRow>[];
   // A data source, or rows the app pages itself (`rowCount`): sorting, filtering and paging
   // happen on the server.
-  const serverSide = gridDataMode(props) !== "client";
+  const dataMode = gridDataMode(props);
+  const serverSide = dataMode !== "client";
   const paginationMode = props.paginationMode ?? "pages";
-  const infinite = paginationMode === "infinite";
+  // Lazy scrolls through one long list, like infinite: no pages (see data/use-lazy-blocks.ts).
+  const infinite = paginationMode !== "pages";
+  const lazyWithoutSource = paginationMode === "lazy" && dataMode !== "dataSource";
+  useEffect(() => {
+    if (lazyWithoutSource && process.env.NODE_ENV !== "production")
+      console.warn('DataGrid: paginationMode="lazy" needs a dataSource; it works like "infinite" here.');
+  }, [lazyWithoutSource]);
   const pageSizeOptions = props.pageSizeOptions ?? DEFAULT_PAGE_SIZE_OPTIONS;
 
   const flags: GridFlags = {

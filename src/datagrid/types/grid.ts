@@ -5,8 +5,16 @@ import type { GridLocaleTextOverrides } from "../core/locale-text.ts";
 
 export type GridDensity = "compact" | "standard" | "comfortable";
 
-/** "pages" shows page controls; "infinite" loads more rows as you scroll. */
-export type GridPaginationMode = "pages" | "infinite";
+/**
+ * How people move through many rows:
+ *
+ * - "pages": page controls in the footer, one page at a time.
+ * - "infinite": scroll to the end to load the next page; loaded rows stay (a feed).
+ * - "lazy" (`dataSource` grids): the scrollbar covers every matching row from the start, and
+ *   rows load in blocks around wherever people scroll or jump to (placeholders until then).
+ *   For very long lists people dip into. Without a `dataSource` it works like "infinite".
+ */
+export type GridPaginationMode = "pages" | "infinite" | "lazy";
 
 /** One column of the grid's sort, by column id (the field). The request sent to a server uses `GridSortItem` (`{ field, desc }`) from `tablergrid/contract`. */
 export type GridSortingItem = { id: string; desc: boolean };
@@ -66,6 +74,16 @@ export interface GridServerSource<TRow> {
   staleTime?: number;
   /** Biggest page the endpoint serves; "Export all" pages at this size. Default GRID_MAX_PAGE_SIZE. */
   maxPageSize?: number;
+  /**
+   * Lazy mode: rows per request (one block). Default 100, at most `maxPageSize`. A block is an
+   * ordinary request: `page` is the block number and `pageSize` this.
+   */
+  blockSize?: number;
+  /**
+   * Lazy mode: how many blocks to keep in memory; the ones viewed longest ago are dropped (and
+   * load again if people come back). Default 10, never fewer than the view needs plus two.
+   */
+  maxBlocks?: number;
 }
 
 export type GridSelection<TRow> = {
@@ -122,7 +140,7 @@ export interface DataGridProps<TRow> {
    */
   error?: unknown;
 
-  /** Default "pages". */
+  /** Default "pages". "lazy" needs a `dataSource` (see GridPaginationMode). */
   paginationMode?: GridPaginationMode;
   /** Default [25, 50, 100]. */
   pageSizeOptions?: number[];

@@ -43,7 +43,9 @@ export function GridFooter() {
   const totalLabel = `${formatCount(total)}${data.rowCountCapped ? "+" : ""}`;
 
   let summary: string;
-  if (infinite)
+  // Lazy: the scrollbar already covers every row, so the total is what matters.
+  if (data.lazy) summary = text.rowCount(total, totalLabel);
+  else if (infinite)
     summary = serverSide
       ? text.rowsLoaded(data.rows.length, total, formatCount(data.rows.length), totalLabel)
       : text.rowCount(total, formatCount(total));

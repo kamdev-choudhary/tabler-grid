@@ -5,7 +5,8 @@
  *                                          pages.
  * - data source (`dataSource`):            the grid loads pages itself (./use-server-data.ts):
  *                                          cached, previous page kept on screen, stale requests
- *                                          aborted. Pages or infinite scroll.
+ *                                          aborted. Pages, infinite scroll, or lazy blocks
+ *                                          (./use-lazy-blocks.ts).
  * - controlled server (`rows` + `rowCount`): the app loads pages with whatever it likes and
  *                                          passes them in; the grid shows `rows` as they are and
  *                                          says what it needs through `onRequestChange`. In
@@ -18,6 +19,7 @@ import { filterRows } from "../core/filtering.ts";
 import type { BooleanText } from "../core/locale-text.ts";
 import type { GridColumn } from "../types/column.ts";
 import type { GridPaginationMode, GridServerSource, GridState } from "../types/grid.ts";
+import { useLazyBlocks, type GridLazyView } from "./use-lazy-blocks.ts";
 import { useServerData } from "./use-server-data.ts";
 
 const NO_ROWS: readonly never[] = [];
@@ -45,6 +47,8 @@ export type GridData<T> = {
   refetch: () => void;
   /** The request matching the current state (server grids; used by Export all). */
   request: GridRequest;
+  /** Lazy mode: `rows` are the loaded rows only, `rowCount` is the whole list's length. */
+  lazy?: GridLazyView<T>;
 };
 
 /** The data mode for a set of props. */
@@ -78,7 +82,9 @@ export function useGridData<T>(options: {
   const { yes, no } = options.text;
   const { locale } = options;
   const mode = gridDataMode(options);
-  const infinite = paginationMode === "infinite";
+  // Lazy needs a data source; with rows the app loads, it works like infinite.
+  const lazy = paginationMode === "lazy" && mode === "dataSource";
+  const infinite = paginationMode === "infinite" || (paginationMode === "lazy" && !lazy);
 
   // Controlled infinite: the page to ask for next. Starts over when the list changes.
   const listKey = JSON.stringify([
@@ -118,9 +124,14 @@ export function useGridData<T>(options: {
 
   // --- data source --------------------------------------------------------------------------
   const server = useServerData<T>({
-    source: mode === "dataSource" ? dataSource : undefined,
+    source: mode === "dataSource" && !lazy ? dataSource : undefined,
     request,
     infinite,
+  });
+  const blocks = useLazyBlocks<T>({
+    source: lazy ? dataSource : undefined,
+    request,
+    onPageLoad: (page) => callbacks.current.onPageLoad?.(page),
   });
 
   // Callbacks in a ref: apps pass inline arrows, which mustn't refire the effects.
@@ -193,6 +204,22 @@ export function useGridData<T>(options: {
       fetchNextPage: fetchNextControlled,
       refetch: refreshFromApp,
       request,
+    };
+
+  if (lazy)
+    return {
+      ...blocks,
+      mode,
+      totalCount: null,
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      fetchNextPage: noop,
+      refetch: () => {
+        blocks.refetch();
+        void callbacks.current.onRefresh?.();
+      },
+      request,
+      lazy: blocks.view,
     };
 
   return {

@@ -95,6 +95,8 @@ export interface GridLocaleText {
   /** File name (without extension) when the grid has no `exportFileName`. */
   exportFileName: string;
   exportThisPage: (count: number, formatted: string) => string;
+  /** Lazy mode: the rows loaded so far. */
+  exportLoaded: (count: number, formatted: string) => string;
   exportAllMatching: (count: number, formatted: string) => string;
   exportAllFiltered: (count: number, formatted: string) => string;
   exportSelected: (count: number, formatted: string) => string;
@@ -147,6 +149,8 @@ export interface GridLocaleText {
   errorDetail: string;
   /** Banner above rows still on screen when loading new ones failed. */
   refreshFailed: string;
+  /** Lazy mode: in place of a block of rows that failed to load (row numbers, formatted). */
+  rowsFailed: (from: string, to: string) => string;
   tryAgain: string;
   noMatchTitle: string;
   noMatchDetail: string;
@@ -264,6 +268,7 @@ export const DEFAULT_LOCALE_TEXT: GridLocaleText = {
   exportItem: (scope, format) => `${scope}, ${format}`,
   exportFileName: "export",
   exportThisPage: (count, formatted) => `This page (${rows(count, formatted)})`,
+  exportLoaded: (count, formatted) => `Loaded rows (${rows(count, formatted)})`,
   exportAllMatching: (count, formatted) => `All matching (${rows(count, formatted)})`,
   exportAllFiltered: (count, formatted) => `All filtered (${rows(count, formatted)})`,
   exportSelected: (count, formatted) => `Selected (${rows(count, formatted)})`,
@@ -310,6 +315,7 @@ export const DEFAULT_LOCALE_TEXT: GridLocaleText = {
   errorTitle: "Couldn't load the rows",
   errorDetail: "Check your connection and try again.",
   refreshFailed: "Couldn't refresh the rows.",
+  rowsFailed: (from, to) => `Couldn't load rows ${from}–${to}`,
   tryAgain: "Try again",
   noMatchTitle: "No rows match",
   noMatchDetail: "Try different words, or remove some filters.",
