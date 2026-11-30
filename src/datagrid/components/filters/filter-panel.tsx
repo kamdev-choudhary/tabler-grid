@@ -1,0 +1,291 @@
+import {
+  GRID_OPERATOR_LABELS,
+  type GridFilterItem,
+  type GridFilterOperator,
+} from "../../contract.ts";
+import { Badge } from "../../../ui/badge.tsx";
+import { Button } from "../../../ui/button.tsx";
+import { Tooltip } from "../../../ui/tooltip.tsx";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "../../../ui/popover.tsx";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../../../ui/select.tsx";
+import { Icon } from "../../../icons/index.ts";
+import { useMemo } from "react";
+import { useGrid } from "../../core/context.ts";
+import type { AnyRow } from "../../core/features.ts";
+import {
+  columnType,
+  filterOperators,
+  formatByType,
+  getCellValue,
+  headerName,
+} from "../../core/format.ts";
+import type { GridColumn, GridOption } from "../../types/column.ts";
+import { FilterValueInput } from "./filter-value-input.tsx";
+
+/** Most distinct values offered for a select filter built from the data. */
+const MAX_DATA_OPTIONS = 200;
+
+export const newFilterItem = (column: GridColumn<AnyRow>): GridFilterItem => ({
+  id: Math.random().toString(36).slice(2, 10),
+  field: column.field,
+  operator: filterOperators(column)[0]!,
+});
+
+/** The Filters button and its panel: conditions combined with AND ("all") or OR ("any"). */
+const LOGIC_ITEMS = [
+  { value: "and", label: "Match all filters" },
+  { value: "or", label: "Match any filter" },
+];
+
+export function FilterPanel({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const { grid, columns, props } = useGrid();
+  const { filters } = grid.state;
+  const filterable = columns.filter((c) => c.filterable !== false);
+  const byField = new Map(filterable.map((c) => [c.field, c]));
+
+  // Select columns without `options` offer the values found in the data (client grids).
+  const dataOptions = useMemo(() => {
+    const result = new Map<string, GridOption[]>();
+    for (const column of columns) {
+      if (columnType(column) !== "select" || column.options) continue;
+      const seen = new Set<string>();
+      for (const row of props.rows ?? []) {
+        const value = getCellValue(column, row);
+        if (value !== null && value !== undefined && value !== "")
+          seen.add(String(value));
+        if (seen.size >= MAX_DATA_OPTIONS) break;
+      }
+      result.set(
+        column.field,
+        [...seen]
+          .toSorted()
+          .map((v) => ({ value: v, label: formatByType(column, v) })),
+      );
+    }
+    return result;
+  }, [columns, props.rows]);
+
+  const setItems = (update: (items: GridFilterItem[]) => GridFilterItem[]) =>
+    grid.set("filters", (f) => ({ ...f, items: update(f.items) }));
+  const change = (index: number, patch: Partial<GridFilterItem>) =>
+    setItems((items) =>
+      items.map((item, i) => (i === index ? { ...item, ...patch } : item)),
+    );
+
+  const active = filters.items.length;
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next, details) => {
+        // Stay open while focus moves into the panel's own selects (their lists are portalled).
+        if (!next && details.reason === "focus-out") {
+          details.cancel();
+          return;
+        }
+        onOpenChange(next);
+      }}
+    >
+      <Tooltip label="Filters">
+        <PopoverTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="relative text-muted-foreground hover:text-foreground aria-expanded:text-foreground"
+              aria-label={active > 0 ? `Filters (${active} active)` : "Filters"}
+            />
+          }
+        >
+          <Icon name="list-filter" aria-hidden="true" />
+          {active > 0 && (
+            <Badge
+              className="absolute -end-1 -top-1 h-4 min-w-4 rounded-full border-2 border-card px-1 text-[10px] leading-none tabular-nums"
+              aria-hidden="true"
+            >
+              {active}
+            </Badge>
+          )}
+        </PopoverTrigger>
+      </Tooltip>
+      <PopoverContent
+        align="end"
+        className="w-[min(40rem,calc(100vw-2rem))] p-0"
+      >
+        <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
+          <p className="font-medium text-foreground">Filters</p>
+          {active > 1 && props.enableFilterLogic !== false && (
+            <Select
+              items={LOGIC_ITEMS}
+              value={filters.logic}
+              onValueChange={(logic) => {
+                if (logic === null) return;
+                grid.set("filters", (f) => ({
+                  ...f,
+                  logic: logic as "and" | "or",
+                }));
+              }}
+            >
+              <SelectTrigger
+                size="sm"
+                className="w-44"
+                aria-label="How filters combine"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {LOGIC_ITEMS.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </div>
+
+        <div className="max-h-[50vh] space-y-2 overflow-y-auto p-4">
+          {active === 0 && (
+            <p className="text-sm text-muted-foreground">
+              No filters yet. Add one to narrow the rows.
+            </p>
+          )}
+          {filters.items.map((item, index) => {
+            const column = byField.get(item.field);
+            if (!column) return null;
+            return (
+              <div
+                key={item.id ?? index}
+                className="flex flex-wrap items-center gap-2 sm:flex-nowrap"
+              >
+                <span className="w-10 shrink-0 text-xs text-muted-foreground">
+                  {index === 0
+                    ? "Where"
+                    : filters.logic === "and"
+                      ? "And"
+                      : "Or"}
+                </span>
+                <Select
+                  items={filterable.map((c) => ({
+                    value: c.field,
+                    label: headerName(c),
+                  }))}
+                  value={item.field}
+                  onValueChange={(field) => {
+                    if (field === null) return;
+                    const next = byField.get(field);
+                    if (next)
+                      change(index, { ...newFilterItem(next), id: item.id });
+                  }}
+                >
+                  <SelectTrigger
+                    size="sm"
+                    className="w-36 shrink-0"
+                    aria-label="Column"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {filterable.map((c) => (
+                      <SelectItem key={c.field} value={c.field}>
+                        {headerName(c)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select
+                  items={filterOperators(column).map((op) => ({
+                    value: op,
+                    label: GRID_OPERATOR_LABELS[op],
+                  }))}
+                  value={item.operator}
+                  onValueChange={(operator) => {
+                    if (operator === null) return;
+                    change(index, {
+                      operator: operator as GridFilterOperator,
+                      value: undefined,
+                    });
+                  }}
+                >
+                  <SelectTrigger
+                    size="sm"
+                    className="w-36 shrink-0"
+                    aria-label="Condition"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {filterOperators(column).map((op) => (
+                      <SelectItem key={op} value={op}>
+                        {GRID_OPERATOR_LABELS[op]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FilterValueInput
+                  // Remount when the condition changes so drafts start fresh.
+                  key={`${item.field}-${item.operator}`}
+                  column={column}
+                  item={item}
+                  options={
+                    column.options ?? dataOptions.get(column.field) ?? []
+                  }
+                  onChange={(value) => change(index, { value })}
+                />
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="shrink-0"
+                  aria-label={`Remove filter on ${headerName(column)}`}
+                  onClick={() =>
+                    setItems((items) => items.filter((_, i) => i !== index))
+                  }
+                >
+                  <Icon name="x" />
+                </Button>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center justify-between gap-2 border-t px-4 py-3">
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={filterable.length === 0}
+            onClick={() =>
+              setItems((items) => [...items, newFilterItem(filterable[0]!)])
+            }
+          >
+            <Icon name="plus" aria-hidden="true" /> Add filter
+          </Button>
+          {active > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setItems(() => [])}
+            >
+              Clear all
+            </Button>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}

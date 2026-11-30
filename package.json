@@ -1,0 +1,71 @@
+{
+  "name": "tablergrid",
+  "version": "0.1.0",
+  "description": "A virtualized React data grid built on TanStack Table v9, Base UI and Tailwind CSS: sorting, filtering, grouping, editing, pinning, export, saved views and server-side data.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./contract": {
+      "types": "./dist/datagrid/contract.d.ts",
+      "default": "./dist/datagrid/contract.js"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./theme.css": "./dist/theme.css",
+    "./shadcn.css": "./dist/shadcn.css",
+    "./package.json": "./package.json"
+  },
+  "keywords": [
+    "react",
+    "datagrid",
+    "data-grid",
+    "table",
+    "tanstack-table",
+    "virtualized",
+    "tailwind",
+    "base-ui",
+    "shadcn"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/copy-css.mjs",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run typecheck && npm run build"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.9.0",
+    "@tabler/icons-react": "^3.50.0",
+    "@tanstack/react-table": "^9.3.1",
+    "@tanstack/react-virtual": "^3.14.26",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "tailwind-merge": "^3.7.0",
+    "write-excel-file": "^4.1.1",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "^5.0.0",
+    "react": ">=19",
+    "react-dom": ">=19"
+  },
+  "devDependencies": {
+    "@tanstack/react-query": "5.108.4",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^6.0.3"
+  }
+}

@@ -1,0 +1,171 @@
+import { Button } from "../../../ui/button.tsx";
+import { Skeleton } from "../../../ui/skeleton.tsx";
+import { Icon, type IconName } from "../../../icons/index.ts";
+import type { ReactNode } from "react";
+import { cn } from "../../../cn.ts";
+import { useGrid } from "../../core/context.ts";
+import { DETAIL_COLUMN, SELECT_COLUMN } from "../../core/features.ts";
+import { columnAlign } from "../../core/format.ts";
+import { ALIGN_CLASS, columnStyle, pinnedEdgeClass } from "../../utils/style.ts";
+
+/**
+ * What the body shows instead of rows: first load, an error, no data, or no rows matching the
+ * filters. Stays in the visible part of the grid even when it's scrolled sideways.
+ */
+export function GridOverlay({ viewportWidth }: { viewportWidth: number }) {
+  const { data, grid, props } = useGrid();
+  const filtering =
+    grid.state.filters.items.length > 0 ||
+    grid.state.search !== "" ||
+    Boolean(props.externalFilter?.active);
+
+  let content: ReactNode = null;
+  if (data.isLoading) return <LoadingRows />;
+  if (data.error)
+    content = (
+      <Message
+        icon="triangle-alert"
+        tone="bg-destructive/10 text-destructive"
+        title="Couldn't load the rows"
+        detail={
+          data.error instanceof Error
+            ? data.error.message
+            : "Check your connection and try again."
+        }
+        action={
+          <Button size="sm" variant="outline" onClick={data.refetch}>
+            <Icon name="refresh-cw" aria-hidden="true" /> Try again
+          </Button>
+        }
+      />
+    );
+  else if (filtering)
+    content = (
+      <Message
+        icon="search"
+        title="No rows match"
+        detail="Try different words, or remove some filters."
+        action={
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              grid.set("filters", { ...grid.state.filters, items: [] });
+              grid.set("search", "");
+              props.externalFilter?.clear();
+            }}
+          >
+            Clear filters and search
+          </Button>
+        }
+      />
+    );
+  else
+    content = (
+      <Message
+        icon="inbox"
+        title={props.emptyTitle ?? "Nothing here yet"}
+        detail={props.emptyMessage}
+        action={props.emptyAction}
+      />
+    );
+
+  return (
+    <div
+      className="sticky start-0 flex min-h-56 items-center justify-center p-8"
+      style={{ width: viewportWidth || "100%" }}
+      aria-live="polite"
+    >
+      {content}
+    </div>
+  );
+}
+
+/** Placeholder bar widths (share of the cell), varied by row and column so it reads as text. */
+const BAR_WIDTHS = ["70%", "45%", "85%", "55%", "35%", "65%"];
+const LOADING_ROWS = 8;
+
+/**
+ * First load: placeholder rows in the grid's own columns (same widths, pinning and alignment as
+ * the header and the rows that replace them), so nothing jumps when the data arrives.
+ */
+function LoadingRows() {
+  const { table, byField, rowHeight } = useGrid();
+  const columns = [
+    ...table.getStartVisibleLeafColumns(),
+    ...table.getCenterVisibleLeafColumns(),
+    ...table.getEndVisibleLeafColumns(),
+  ];
+  return (
+    <div aria-hidden="true">
+      {Array.from({ length: LOADING_ROWS }, (_, r) => (
+        <div key={r} className="flex border-b" style={{ height: rowHeight }}>
+          {columns.map((column, c) => {
+            const def = byField.get(column.id);
+            const box =
+              column.id === SELECT_COLUMN || column.id === DETAIL_COLUMN;
+            // A column without a heading (e.g. a row's action menu) has nothing to stand in for.
+            const empty = !box && def?.headerName === "";
+            return (
+              <div
+                key={column.id}
+                style={columnStyle(column)}
+                className={cn(
+                  "flex h-full shrink-0 items-center overflow-hidden px-4",
+                  column.getIsPinned() && "bg-card",
+                  pinnedEdgeClass(column),
+                  box
+                    ? "justify-center px-0"
+                    : def && ALIGN_CLASS[columnAlign(def)],
+                )}
+              >
+                {box ? (
+                  <Skeleton className="size-[1.125rem] rounded-[0.3rem]" />
+                ) : (
+                  !empty && (
+                    <Skeleton
+                      className="h-3 rounded-full"
+                      style={{
+                        width: BAR_WIDTHS[(r + c * 2) % BAR_WIDTHS.length],
+                      }}
+                    />
+                  )
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Message({
+  icon,
+  tone = "bg-secondary text-secondary-foreground",
+  title,
+  detail,
+  action,
+}: {
+  icon: IconName;
+  tone?: string;
+  title: string;
+  detail?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex max-w-sm flex-col items-center gap-1 text-center animate-in fade-in zoom-in-95 duration-300 ease-emphasized motion-reduce:animate-none">
+      <span
+        className={cn(
+          "mb-2 flex size-12 animate-in zoom-in-50 delay-100 duration-500 ease-emphasized fill-mode-both motion-reduce:animate-none items-center justify-center rounded-full",
+          tone,
+        )}
+      >
+        <Icon name={icon} size={22} aria-hidden="true" />
+      </span>
+      <p className="text-sm font-medium text-foreground">{title}</p>
+      {detail && <p className="text-xs text-muted-foreground">{detail}</p>}
+      {action && <div className="mt-3">{action}</div>}
+    </div>
+  );
+}

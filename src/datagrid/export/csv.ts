@@ -1,0 +1,49 @@
+import { toDayKey } from "../contract.ts";
+import { headerName } from "../core/format.ts";
+import type { ExportCell, ExportTable } from "./collect.ts";
+import { downloadBlob } from "./download.ts";
+
+/** Byte-order mark: tells Excel the file is UTF-8 (otherwise ₹ and Hindi names come out garbled). */
+const BOM = String.fromCharCode(0xfeff);
+
+/** CSV with a BOM, so Excel opens ₹ and Indian names correctly. */
+export function exportCsv(data: ExportTable, fileName: string) {
+  const lines = [
+    data.columns.map((c) => csvField(headerName(c))).join(","),
+    ...data.rows.map((row) =>
+      row
+        .map((cell) => csvField(toText(cell), typeof cell === "string"))
+        .join(","),
+    ),
+  ];
+  downloadBlob(
+    new Blob([BOM, `${lines.join("\r\n")}\r\n`], {
+      type: "text/csv;charset=utf-8",
+    }),
+    `${fileName}.csv`,
+  );
+}
+
+function toText(cell: ExportCell): string {
+  if (cell === null) return "";
+  if (cell instanceof Date) return toDayKey(cell) ?? "";
+  if (typeof cell === "boolean") return cell ? "Yes" : "No";
+  return String(cell);
+}
+
+const FORMULA_START = /^[=+\-@\t\r]/;
+// "-12.5" written as text is still just a number to a spreadsheet, never a formula.
+const PLAIN_NUMBER = /^[+-]?\d+(\.\d+)?$/;
+
+/**
+ * One CSV field: quoted when needed. Text starting with = + - @ (or a tab or carriage return) gets
+ * a leading ' so spreadsheets show it rather than run it as a formula. Only text: a number such as
+ * -500 must stay a number, or debits and refunds stop adding up in Excel. Headers count as text.
+ */
+export function csvField(value: string, isText = true): string {
+  const safe =
+    isText && FORMULA_START.test(value) && !PLAIN_NUMBER.test(value)
+      ? `'${value}`
+      : value;
+  return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+}
