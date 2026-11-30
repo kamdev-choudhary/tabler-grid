@@ -3,7 +3,7 @@ import { defineConfig } from "tsdown";
 export default defineConfig({
   entry: {
     index: "src/index.ts",
-    "datagrid/contract": "src/datagrid/contract.ts",
+    contract: "src/contract.ts",
     "icons/index": "src/icons/index.ts",
   },
   format: "esm",

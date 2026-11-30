@@ -1,8 +1,8 @@
 /**
  * The request a server-side grid sends to `fetchRows`: page, sort, filters and search.
- * `toListParams` (./server-adapter.ts) maps it onto the API's page/perPage/q/sort/dir params.
+ * `toListParams` (./server-adapter.ts) maps it onto simple page/perPage/q/sort/dir params.
+ * Zod schemas for servers are in ./schema.ts (`tablergrid/contract`); this file has no dependencies.
  */
-import { z } from "zod";
 
 // ---------------------------------------------------------------------------------------------
 // Column types and filter operators
@@ -58,7 +58,8 @@ export const GRID_FILTER_OPERATORS = {
 export type GridFilterOperator =
   (typeof GRID_FILTER_OPERATORS)[GridColumnType][number];
 
-const ALL_OPERATORS = [
+/** Every operator of every column type. */
+export const GRID_ALL_FILTER_OPERATORS = [
   ...new Set(Object.values(GRID_FILTER_OPERATORS).flat()),
 ] as [GridFilterOperator, ...GridFilterOperator[]];
 
@@ -114,38 +115,73 @@ export const GRID_MAX_PAGE_SIZE = 500;
  * sizes stop here). Bigger pages are how export downloads a whole list.
  */
 export const GRID_PAGE_SIZE_WITHOUT_EXPORT = 100;
-const MAX_FILTERS = 20;
-const MAX_SORTS = 5;
+export const GRID_MAX_FILTERS = 20;
+export const GRID_MAX_SORTS = 5;
 
-const filterValue = z.union([
-  z.string().max(500),
-  z.number(),
-  z.boolean(),
-  z.null(),
-  z.array(z.union([z.string().max(500), z.number(), z.null()])).max(100),
-]);
+/** A filter's value: one value, a list (`is any of`), or a pair (`between`). */
+export type GridFilterValue =
+  | string
+  | number
+  | boolean
+  | null
+  | (string | number | null)[];
 
-export const gridFilterItemSchema = z.object({
+export type GridFilterItem = {
   /** Client-side identity of the row in the filter panel; ignored by the server. */
-  id: z.string().max(64).optional(),
-  field: z.string().min(1).max(64),
-  operator: z.enum(ALL_OPERATORS),
-  value: filterValue.optional(),
-});
-export type GridFilterItem = z.infer<typeof gridFilterItemSchema>;
+  id?: string;
+  field: string;
+  operator: GridFilterOperator;
+  value?: GridFilterValue;
+};
 
-export const gridFilterModelSchema = z.object({
-  logic: z.enum(["and", "or"]).default("and"),
-  items: z.array(gridFilterItemSchema).max(MAX_FILTERS).default([]),
-});
-export type GridFilterModel = z.infer<typeof gridFilterModelSchema>;
+export type GridFilterModel = {
+  logic: "and" | "or";
+  items: GridFilterItem[];
+};
 export const EMPTY_FILTER_MODEL: GridFilterModel = { logic: "and", items: [] };
 
-export const gridSortItemSchema = z.object({
-  field: z.string().min(1).max(64),
-  desc: z.boolean(),
-});
-export type GridSortItem = z.infer<typeof gridSortItemSchema>;
+export type GridSortItem = { field: string; desc: boolean };
+
+const OPERATOR_SET: ReadonlySet<string> = new Set(GRID_ALL_FILTER_OPERATORS);
+const isShortString = (v: unknown, max: number): v is string =>
+  typeof v === "string" && v.length <= max;
+const isScalar = (v: unknown) =>
+  v === null || typeof v === "number" || typeof v === "boolean" || isShortString(v, 500);
+
+function isFilterValue(v: unknown): v is GridFilterValue {
+  if (Array.isArray(v))
+    return (
+      v.length <= 100 &&
+      v.every((x) => x === null || typeof x === "number" || isShortString(x, 500))
+    );
+  return isScalar(v);
+}
+
+/**
+ * Checks untrusted JSON (a URL, a saved view) against the filter model, the same rules as
+ * `gridFilterModelSchema` in `tablergrid/contract` but without zod, so the browser bundle
+ * stays small. Returns null when it doesn't match.
+ */
+export function parseFilterModel(input: unknown): GridFilterModel | null {
+  if (typeof input !== "object" || input === null) return null;
+  const { logic = "and", items = [] } = input as Record<string, unknown>;
+  if (logic !== "and" && logic !== "or") return null;
+  if (!Array.isArray(items) || items.length > GRID_MAX_FILTERS) return null;
+  const parsed: GridFilterItem[] = [];
+  for (const raw of items) {
+    if (typeof raw !== "object" || raw === null) return null;
+    const { id, field, operator, value } = raw as Record<string, unknown>;
+    if (id !== undefined && !isShortString(id, 64)) return null;
+    if (!isShortString(field, 64) || field.length === 0) return null;
+    if (typeof operator !== "string" || !OPERATOR_SET.has(operator)) return null;
+    if (value !== undefined && !isFilterValue(value)) return null;
+    const item: GridFilterItem = { field, operator: operator as GridFilterOperator };
+    if (id !== undefined) item.id = id;
+    if (value !== undefined) item.value = value;
+    parsed.push(item);
+  }
+  return { logic, items: parsed };
+}
 
 /** The decoded request a list endpoint works with. */
 export type GridRequest = {
@@ -161,64 +197,6 @@ export type GridRequest = {
   timeZone?: string;
 };
 
-/**
- * Parses the grid's query string (see the file header). Use it in a controller:
- * `const grid = gridRequestSchema.parse(request.query)`.
- */
-export const gridRequestSchema = z
-  .object({
-    page: z.coerce.number().int().min(0).max(1_000_000).default(0),
-    pageSize: z.coerce
-      .number()
-      .int()
-      .min(1)
-      .max(GRID_MAX_PAGE_SIZE)
-      .default(25),
-    sort: z
-      .string()
-      .max(500)
-      .optional()
-      .transform((value, ctx): GridSortItem[] => {
-        if (!value) return [];
-        const items = value.split(",").map((part) => {
-          const [field = "", dir = "asc"] = part.split(":");
-          return { field, desc: dir === "desc", dir };
-        });
-        if (
-          items.length > MAX_SORTS ||
-          items.some((i) => !i.field || (i.dir !== "asc" && i.dir !== "desc"))
-        ) {
-          ctx.addIssue({
-            code: "custom",
-            message: "Sort must look like field:asc,field:desc.",
-          });
-          return z.NEVER;
-        }
-        return items.map(({ field, desc }) => ({ field, desc }));
-      }),
-    filters: z
-      .string()
-      .max(10_000)
-      .optional()
-      .transform((value, ctx): GridFilterModel => {
-        if (!value) return EMPTY_FILTER_MODEL;
-        let json: unknown;
-        try {
-          json = JSON.parse(value);
-        } catch {
-          ctx.addIssue({ code: "custom", message: "Filters must be JSON." });
-          return z.NEVER;
-        }
-        const parsed = gridFilterModelSchema.safeParse(json);
-        if (!parsed.success) {
-          ctx.addIssue({ code: "custom", message: "Filters are not valid." });
-          return z.NEVER;
-        }
-        return parsed.data;
-      }),
-    search: z.string().trim().max(200).default(""),
-  })
-  .transform((v): GridRequest => v);
 
 /** Turns a request into query-string parameters (what gridRequestSchema reads back). */
 export function encodeGridRequest(

@@ -1,5 +1,5 @@
 /** Default grid state from the columns, and cleaning state that came from a URL or saved view. */
-import { EMPTY_FILTER_MODEL, gridFilterModelSchema } from "../contract.ts";
+import { EMPTY_FILTER_MODEL, parseFilterModel } from "../contract.ts";
 import { DETAIL_COLUMN, SELECT_COLUMN } from "../core/features.ts";
 import type { GridColumn } from "../types/column.ts";
 import type { GridDensity, GridState } from "../types/grid.ts";
@@ -76,11 +76,11 @@ export function mergeGridState<T>(
       )
       .map((s) => ({ id: s.id, desc: s.desc === true }));
   if (partial.filters !== undefined) {
-    const parsed = gridFilterModelSchema.safeParse(partial.filters);
-    if (parsed.success)
+    const parsed = parseFilterModel(partial.filters);
+    if (parsed)
       next.filters = {
-        ...parsed.data,
-        items: parsed.data.items.filter((i) => fields.has(i.field)),
+        ...parsed,
+        items: parsed.items.filter((i) => fields.has(i.field)),
       };
   }
   if (typeof partial.search === "string")

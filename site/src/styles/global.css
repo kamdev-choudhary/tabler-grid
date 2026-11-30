@@ -23,7 +23,7 @@
   --site-rule: #dce3f0;
   --site-cobalt: #2f5bea;
   --site-amber: #f2b134;
-  --site-code: #eef2f9;
+  --site-code: #f1f4fa;
 
   --background: var(--site-paper);
   --foreground: var(--site-ink);
@@ -36,7 +36,7 @@
   --secondary: #fdf0cf;
   --secondary-foreground: var(--site-ink);
   --muted: #f1f4fa;
-  --muted-foreground: #5a6683;
+  --muted-foreground: #56627e;
   --accent: #eef2fb;
   --accent-foreground: var(--site-ink);
   --border: var(--site-rule);
@@ -48,9 +48,8 @@
   --site-ink: #e6ebf5;
   --site-paper: #0f1a30;
   --site-rule: #24324f;
-  --site-cobalt: #7d9bff;
-  --site-amber: #f2b134;
-  --site-code: #16233f;
+  --site-cobalt: #8aa5ff;
+  --site-code: #15223d;
 
   --card: #13203a;
   --popover: #172645;
@@ -65,6 +64,7 @@
 @layer base {
   html {
     color-scheme: light;
+    scroll-padding-top: 5rem;
   }
   html.dark {
     color-scheme: dark;
@@ -86,7 +86,7 @@
   }
 }
 
-/* Graph paper behind the hero only. */
+/* Graph paper behind the landing hero only. */
 .sheet {
   background-image:
     linear-gradient(var(--site-rule) 1px, transparent 1px),
@@ -94,4 +94,104 @@
   background-size: 28px 28px;
   background-position: -1px -1px;
   mask-image: linear-gradient(to bottom, black 55%, transparent);
+}
+
+/* Shiki dual themes. */
+.astro-code,
+.astro-code span {
+  color: var(--shiki-light);
+}
+.dark .astro-code,
+.dark .astro-code span {
+  color: var(--shiki-dark);
+}
+.astro-code {
+  background-color: var(--site-code) !important;
+  border-radius: 0.5rem;
+  padding: 1rem 1.125rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.7;
+}
+
+/* Docs prose. */
+.prose {
+  max-width: 46rem;
+  line-height: 1.7;
+}
+.prose > * + * {
+  margin-top: 1.1em;
+}
+.prose h2 {
+  margin-top: 2.6em;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+.prose h3 {
+  margin-top: 2em;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+.prose h2 + *,
+.prose h3 + * {
+  margin-top: 0.6em;
+}
+.prose a {
+  color: var(--site-cobalt);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.prose :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: var(--site-code);
+  border-radius: 0.3rem;
+  padding: 0.1em 0.35em;
+}
+.prose ul {
+  list-style: disc;
+  padding-inline-start: 1.25rem;
+}
+.prose ol {
+  list-style: decimal;
+  padding-inline-start: 1.25rem;
+}
+.prose li + li {
+  margin-top: 0.35em;
+}
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  display: block;
+  overflow-x: auto;
+}
+.prose th {
+  text-align: start;
+  font-weight: 600;
+  border-bottom: 1px solid var(--site-rule);
+  padding: 0.5rem 1rem 0.5rem 0;
+  white-space: nowrap;
+}
+.prose td {
+  border-bottom: 1px solid var(--site-rule);
+  padding: 0.55rem 1rem 0.55rem 0;
+  vertical-align: top;
+}
+.prose td:first-child code {
+  white-space: nowrap;
+}
+.prose blockquote {
+  border-inline-start: 3px solid var(--site-amber);
+  padding-inline-start: 1rem;
+  color: var(--muted-foreground);
+}
+.prose .demo {
+  max-width: none;
 }
