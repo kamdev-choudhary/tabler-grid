@@ -15,7 +15,7 @@ This works well up to tens of thousands of rows. Only the visible rows are rende
 
 ## Loading and errors
 
-When you fetch rows yourself, tell the grid while you wait or when the fetch fails:
+When you fetch rows yourself, with any data library, tell the grid while you wait or when the fetch fails. For example, with TanStack Query:
 
 ```tsx
 const { data, isPending, error, refetch } = useQuery({ queryKey: ["orders"], queryFn: fetchOrders });

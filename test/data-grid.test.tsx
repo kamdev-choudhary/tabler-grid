@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
@@ -18,10 +17,8 @@ const columns = defineColumns<Row>([
   { field: "weight", headerName: "Weight", type: "number", editable: true, validate: (v) => (Number(v) > 0 ? null : "Too light") },
 ]);
 
-function wrap(ui: ReactNode) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
-}
+// No provider: the grid needs no data library.
+const wrap = (ui: ReactNode) => render(ui);
 function grid(props: Partial<DataGridProps<Row>> = {}) {
   return wrap(<DataGrid aria-label="People" rows={ROWS} columns={columns} getRowId={(r) => r.id} {...props} />);
 }
@@ -127,7 +124,7 @@ describe("DataGrid", () => {
     wrap(
       <DataGrid
         aria-label="Remote"
-        dataSource={{ queryKey: ["people"], fetchRows }}
+        dataSource={{ fetchRows }}
         columns={columns}
         getRowId={(r) => r.id}
       />,

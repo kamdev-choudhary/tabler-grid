@@ -5,6 +5,7 @@ export default defineConfig({
     index: "src/index.ts",
     contract: "src/contract.ts",
     drizzle: "src/drizzle.ts",
+    "react-query": "src/react-query.ts",
     "icons/index": "src/icons/index.ts",
   },
   format: "esm",

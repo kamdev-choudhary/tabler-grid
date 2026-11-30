@@ -51,4 +51,4 @@ const columns = defineColumns<Shipment>([
 
 If `onCellEdit` throws or rejects, the cell goes back to its previous value and shows the error's message. While a save is running, the cell is dimmed.
 
-On a server grid, invalidate your `queryKey` after saving, or update the cache with TanStack Query, so the page shows the saved value.
+On a server grid, load the page again after saving so it shows the saved value: change the `dataSource` `key`, or invalidate your query if you [load pages yourself](/tablergrid/docs/server-data#load-pages-yourself).

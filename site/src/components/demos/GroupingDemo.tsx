@@ -2,9 +2,8 @@ import { useMemo } from "react";
 import { DataGrid } from "tablergrid";
 import { shipmentColumns } from "./columns.tsx";
 import { makeShipments } from "./data.ts";
-import { withQuery } from "./with-query.tsx";
 
-function GroupingDemo() {
+export default function GroupingDemo() {
   const rows = useMemo(() => makeShipments(2_000), []);
   const columns = useMemo(() => shipmentColumns(), []);
   return (
@@ -19,4 +18,3 @@ function GroupingDemo() {
   );
 }
 
-export default withQuery(GroupingDemo);

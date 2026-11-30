@@ -13,13 +13,22 @@ For large tables, pass a `dataSource` instead of `rows`. The grid asks for one p
   <ServerDemo client:only="react" />
 </Demo>
 
-## The data source
+There are three ways to connect a server. None of them needs a particular data library.
+
+| | You write | The grid does |
+| --- | --- | --- |
+| [`dataSource`](#let-the-grid-load-pages) | One `fetchRows` function | Loading, caching, cancelling and infinite scroll |
+| [`rows` + `rowCount`](#load-pages-yourself) | Loading, with any library | Tells you what to load through `onRequestChange` |
+| [`useGridQuery`](#with-tanstack-query) | A TanStack Query `queryFn` | The same as `rows` + `rowCount`, wired up for you |
+
+## Let the grid load pages
+
+Give the grid a `fetchRows` function. It's called with what the grid needs and an `AbortSignal`, and returns one page:
 
 ```tsx
 import { DataGrid, encodeGridRequest, type GridServerSource } from "tablergrid";
 
 const source: GridServerSource<Shipment> = {
-  queryKey: ["shipments"],
   fetchRows: async (request, signal) => {
     const params = new URLSearchParams(encodeGridRequest(request));
     const res = await fetch(`/api/shipments?${params}`, { signal });
@@ -31,12 +40,29 @@ const source: GridServerSource<Shipment> = {
 <DataGrid dataSource={source} columns={columns} getRowId={(s) => s.id} />;
 ```
 
+The grid then:
+
+- keeps loaded pages for `staleTime`, so going back a page is instant;
+- keeps the current page on screen while the next one loads;
+- cancels a request that's no longer wanted (its `signal` aborts), and never lets a slow, old answer replace a newer one;
+- shows an error with **Try again** when `fetchRows` throws;
+- in `paginationMode="infinite"`, loads the next page as people scroll, and starts over when the sort, filters or search change.
+
 | Field | |
 | --- | --- |
-| `queryKey` | The TanStack Query key. The request is appended to it. Invalidate it to refresh the grid. |
-| `fetchRows` | Gets a [`GridRequest`](/tablergrid/docs/contract) and an `AbortSignal`, and returns a `GridPage`. Throwing shows the error state. |
-| `staleTime` | How long a page stays fresh, in milliseconds. Default 30 seconds. |
+| `fetchRows` | Gets a [`GridRequest`](/tablergrid/docs/contract) and an `AbortSignal`, and returns a `GridPage`. |
+| `key` | Change it to drop cached pages and load again, for example after saving a row. Compared by value. |
+| `staleTime` | How long a loaded page is reused, in milliseconds. Default 30 seconds. |
 | `maxPageSize` | The biggest page your API serves. "Export all" fetches pages of this size. Default 500. |
+
+To refresh after a change, bump `key`:
+
+```tsx
+const [version, setVersion] = useState(0);
+
+<DataGrid dataSource={{ fetchRows, key: version }} {...rest} />;
+// after saving: setVersion((v) => v + 1);
+```
 
 The response is a `GridPage`:
 
@@ -48,6 +74,55 @@ type GridPage<Row> = {
   meta?: unknown;            // anything else, handed to onPageLoad
 };
 ```
+
+## Load pages yourself
+
+To load data with your own tools (TanStack Query, SWR, RTK Query, Apollo, a store), pass `rows` and `rowCount` instead. The grid then shows `rows` exactly as given, without sorting, filtering or paging them, and calls `onRequestChange` whenever it needs something else.
+
+```tsx
+const [request, setRequest] = useState<GridRequest | null>(null);
+const { data, isLoading, error, mutate } = useSWR(request && ["shipments", request], () => loadShipments(request!), {
+  keepPreviousData: true,
+});
+
+<DataGrid
+  rows={data?.rows ?? []}
+  rowCount={data?.rowCount ?? 0}
+  rowCountCapped={data?.rowCountCapped}
+  loading={isLoading}
+  error={error}
+  onRequestChange={setRequest}
+  onRefresh={() => mutate()}
+  columns={columns}
+  getRowId={(s) => s.id}
+/>;
+```
+
+- `loading` shows skeleton rows while there are none, and a spinner while the current rows stay on screen.
+- `onRefresh` adds a refresh button and makes **Try again** work.
+- In `paginationMode="infinite"`, pass every row loaded so far as `rows`. The grid asks for the next page (`request.page` 1, 2, …) as people scroll, until `rows.length` reaches `rowCount`. A request with `page: 0` means the list changed: start over.
+- "Export all matching rows" needs a `dataSource`; with `rows` + `rowCount`, people can export the current page or the selection.
+
+## With TanStack Query
+
+`tablergrid/react-query` has a small hook that does the wiring above for [TanStack Query](https://tanstack.com/query). It's optional: install `@tanstack/react-query` only if you use it.
+
+```tsx
+import { useGridQuery } from "tablergrid/react-query";
+
+const { gridProps } = useGridQuery({
+  queryKey: ["shipments"],
+  queryFn: async (request, signal) => {
+    const res = await fetch(`/api/shipments?${new URLSearchParams(encodeGridRequest(request))}`, { signal });
+    return res.json();
+  },
+  staleTime: 30_000, // any useQuery option
+});
+
+<DataGrid {...gridProps} columns={columns} getRowId={(s) => s.id} />;
+```
+
+Each page is cached under `["shipments", request]`, so `queryClient.invalidateQueries({ queryKey: ["shipments"] })` refreshes the grid after a change. The hook also returns the `query` result and the current `request`.
 
 ## On your API
 
@@ -74,7 +149,6 @@ Many APIs take `page`, `perPage`, `q`, `sort`, `dir` and one value per filter, a
 import { listSource, SERVER_FILTER_OPERATORS } from "tablergrid";
 
 const source = listSource<Contact>({
-  queryKey: ["contacts"],
   fetch: (params, signal) =>
     fetch(`/api/contacts?${new URLSearchParams(params as Record<string, string>)}`, { signal }).then((r) =>
       r.json(),
@@ -99,11 +173,11 @@ Only one page is in the browser, so:
 - Grouping and the totals row are off.
 - Shift-click selects a range within the page only. Selection keeps ids across pages.
 - `selectAllMatching` adds "Select all N", and bulk actions then get `allMatching: true`. Act on the query, not on `ids`.
-- Export offers this page or every matching row, up to 10,000, fetched page by page.
+- Export offers this page or, with a `dataSource`, every matching row, up to 10,000, fetched page by page.
 
 ## Watching requests
 
-`onRequestChange` gets each request as people change the view, for example to show counts elsewhere on the page. `onPageLoad` gets each page as it arrives, with its `meta`.
+`onRequestChange` gets each request as people change the view, for example to show counts elsewhere on the page. With a `dataSource`, `onPageLoad` gets each page as it arrives, with its `meta`.
 
 ```tsx
 <DataGrid

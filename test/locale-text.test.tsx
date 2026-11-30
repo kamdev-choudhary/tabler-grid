@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
@@ -36,11 +35,10 @@ const GERMAN: GridLocaleTextOverrides = {
 };
 
 function grid(props: Partial<DataGridProps<Row>> = {}) {
-  const client = new QueryClient();
   const ui: ReactNode = (
     <DataGrid aria-label="Leute" rows={ROWS} columns={columns} getRowId={(r) => r.id} localeText={GERMAN} {...props} />
   );
-  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+  return render(ui);
 }
 
 describe("localeText", () => {

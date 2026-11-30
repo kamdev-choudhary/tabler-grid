@@ -2,9 +2,8 @@ import { useMemo, useState } from "react";
 import { DataGrid } from "tablergrid";
 import { shipmentColumns } from "./columns.tsx";
 import { makeShipments } from "./data.ts";
-import { withQuery } from "./with-query.tsx";
 
-function SelectionDemo() {
+export default function SelectionDemo() {
   const [rows, setRows] = useState(() => makeShipments(300));
   const columns = useMemo(() => shipmentColumns(), []);
   return (
@@ -39,4 +38,3 @@ function SelectionDemo() {
   );
 }
 
-export default withQuery(SelectionDemo);

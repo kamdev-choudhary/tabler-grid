@@ -2,11 +2,10 @@ import { useMemo, useState } from "react";
 import { DataGrid } from "tablergrid";
 import { shipmentColumns } from "./columns.tsx";
 import { makeShipments } from "./data.ts";
-import { withQuery } from "./with-query.tsx";
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function EditingDemo() {
+export default function EditingDemo() {
   const [rows, setRows] = useState(() => makeShipments(200));
   const columns = useMemo(() => shipmentColumns({ editable: true }), []);
   return (
@@ -26,4 +25,3 @@ function EditingDemo() {
   );
 }
 
-export default withQuery(EditingDemo);

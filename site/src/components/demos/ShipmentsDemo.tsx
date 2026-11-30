@@ -3,10 +3,9 @@ import { actionsColumn, DataGrid } from "tablergrid";
 import { IconTrash2 } from "tablergrid/icons";
 import { shipmentColumns, money } from "./columns.tsx";
 import { makeShipments, type Shipment } from "./data.ts";
-import { withQuery } from "./with-query.tsx";
 
 /** The landing page's grid: every feature on, 10,000 rows. */
-function ShipmentsDemo() {
+export default function ShipmentsDemo() {
   const [rows, setRows] = useState(() => makeShipments());
   const columns = useMemo(
     () => [
@@ -79,4 +78,3 @@ function ShipmentsDemo() {
   );
 }
 
-export default withQuery(ShipmentsDemo);

@@ -25,6 +25,10 @@
       "types": "./dist/drizzle.d.ts",
       "default": "./dist/drizzle.js"
     },
+    "./react-query": {
+      "types": "./dist/react-query.d.ts",
+      "default": "./dist/react-query.js"
+    },
     "./icons": {
       "types": "./dist/icons/index.d.ts",
       "default": "./dist/icons/index.js"
@@ -124,6 +128,9 @@
     },
     "drizzle-orm": {
       "optional": true
+    },
+    "@tanstack/react-query": {
+      "optional": true
     }
   },
   "size-limit": [
@@ -191,6 +198,16 @@
       "ignore": [
         "drizzle-orm",
         "zod"
+      ]
+    },
+    {
+      "name": "react-query helper",
+      "path": "dist/react-query.js",
+      "import": "{ useGridQuery }",
+      "limit": "1 kB",
+      "ignore": [
+        "react",
+        "@tanstack/react-query"
       ]
     }
   ]

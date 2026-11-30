@@ -3,7 +3,6 @@ import { DataGrid, type GridServerSource } from "tablergrid";
 import { matchesFilterModel, type GridPage, type GridRequest } from "tablergrid/contract";
 import { shipmentColumns } from "./columns.tsx";
 import { makeShipments, type Shipment } from "./data.ts";
-import { withQuery } from "./with-query.tsx";
 
 const ALL = makeShipments();
 
@@ -44,12 +43,11 @@ async function fakeApi(request: GridRequest, signal: AbortSignal, types: Map<str
   return page;
 }
 
-function ServerDemo() {
+export default function ServerDemo() {
   const columns = useMemo(() => shipmentColumns().map((c) => ({ ...c, aggregation: undefined })), []);
   const source = useMemo<GridServerSource<Shipment>>(() => {
     const types = new Map(columns.map((c) => [c.field, c.type ?? "text"]));
     return {
-      queryKey: ["shipments-demo"],
       fetchRows: (request, signal) => fakeApi(request, signal, types),
     };
   }, [columns]);
@@ -66,4 +64,3 @@ function ServerDemo() {
   );
 }
 
-export default withQuery(ServerDemo);
