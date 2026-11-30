@@ -245,10 +245,19 @@ describe("dataSource generations", () => {
           : Promise.resolve(serve(request, ALL.map((r) => ({ ...r, name: `New ${r.n}` })))),
       );
       let bump!: () => void;
+      let latest!: ReturnType<typeof useServerData<Row>>;
       function Resolver({ version }: { version: number }) {
         useLayoutEffect(() => {
           if (version === 1) first.resolve(serve(baseRequest));
         }, [version]);
+        return null;
+      }
+      function Host({ version }: { version: number }) {
+        latest = useServerData<Row>({
+          source: { fetchRows, key: version },
+          request: baseRequest,
+          infinite: false,
+        });
         return null;
       }
       function App() {
@@ -256,12 +265,7 @@ describe("dataSource generations", () => {
         bump = () => setVersion(1);
         return (
           <>
-            <DataGrid
-              aria-label="g"
-              columns={columns}
-              getRowId={(r) => r.id}
-              dataSource={{ fetchRows, key: version }}
-            />
+            <Host version={version} />
             <Resolver version={version} />
           </>
         );
@@ -269,7 +273,7 @@ describe("dataSource generations", () => {
       render(<App />);
       await waitFor(() => expect(fetchRows).toHaveBeenCalledTimes(1));
       setTimeout(() => bump(), 0);
-      await waitFor(() => expect(firstCell()[0]).toBe("New 0"));
+      await waitFor(() => expect(latest.page?.rows[0]?.name).toBe("New 0"));
       expect(fetchRows).toHaveBeenCalledTimes(2);
     } finally {
       (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = prev;

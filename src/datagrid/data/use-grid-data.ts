@@ -87,7 +87,8 @@ export function useGridData<T>(options: {
   const [next, setNext] = useState({ listKey, page: 0 });
   // Adjusted during render: a list that comes back (search "zzz", then cleared) starts over at
   // page 0 instead of asking for the page the old list had reached.
-  if (next.listKey !== listKey) setNext({ listKey, page: 0 });
+  if (mode === "controlled" && infinite && next.listKey !== listKey)
+    setNext({ listKey, page: 0 });
   const nextPage = next.listKey === listKey ? next.page : 0;
 
   // Kept by value: controlled state is usually passed inline (new objects every render), and a

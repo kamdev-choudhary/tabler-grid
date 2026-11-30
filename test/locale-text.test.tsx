@@ -30,6 +30,9 @@ const GERMAN: GridLocaleTextOverrides = {
   filters: "Filter",
   rowsPerPage: "Zeilen pro Seite",
   pageOf: (page, count) => `Seite ${page} von ${count}`,
+  // Counts of things get the number (for the plural) and its formatted text.
+  exportAllFiltered: (count, formatted) => `Alle gefilterten (${formatted} ${count === 1 ? "Zeile" : "Zeilen"})`,
+  exportCsv: "CSV",
   paginationRange: (from, to, total) => `${from}–${to} von ${total}`,
   operators: { contains: "enthält" },
 };
@@ -75,6 +78,37 @@ describe("localeText", () => {
       const rows = screen.getAllByRole("row").filter((r) => within(r).queryAllByRole("gridcell").length > 0);
       expect(rows.map((r) => within(r).getAllByRole("gridcell")[0]?.textContent)).toEqual(["Bo"]);
     });
+  });
+
+  it("pluralises counts in the translation", async () => {
+    const user = userEvent.setup();
+    const { unmount } = grid();
+    await user.click(screen.getByRole("button", { name: "Export" }));
+    expect((await screen.findAllByText("Alle gefilterten (2 Zeilen)")).length).toBeGreaterThan(0);
+    unmount();
+    grid({ rows: ROWS.slice(0, 1) });
+    await user.click(screen.getByRole("button", { name: "Export" }));
+    expect((await screen.findAllByText("Alle gefilterten (1 Zeile)")).length).toBeGreaterThan(0);
+  });
+
+  it("English defaults use plural rules", () => {
+    expect(DEFAULT_LOCALE_TEXT.rowCount(1, "1")).toBe("1 row");
+    expect(DEFAULT_LOCALE_TEXT.rowCount(2, "2")).toBe("2 rows");
+    expect(DEFAULT_LOCALE_TEXT.exportThisPage(1, "1")).toBe("This page (1 row)");
+    expect(DEFAULT_LOCALE_TEXT.rowsLoaded(50, 1234, "50", "1,234")).toBe("50 of 1,234 rows loaded");
+  });
+
+  it("formats numbers in the grid's locale", () => {
+    render(
+      <DataGrid
+        aria-label="Zahlen"
+        locale="de-DE"
+        rows={[{ id: "1", amount: 1234.5 }]}
+        columns={defineColumns<{ id: string; amount: number }>([{ field: "amount", type: "number" }])}
+        getRowId={(r) => r.id}
+      />,
+    );
+    expect(screen.getByText("1.234,5")).toBeTruthy();
   });
 
   it("merges operators and aggregations key by key", () => {
