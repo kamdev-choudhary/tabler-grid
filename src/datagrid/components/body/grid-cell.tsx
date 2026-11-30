@@ -36,7 +36,7 @@ export function GridCell({
   /** The cell keyboard focus returns to (reachable with Tab). */
   active: boolean;
 }) {
-  const { editing, byField } = useGrid();
+  const { editing, byField, text } = useGrid();
   const { row, column } = cell;
   const def = byField.get(column.id);
 
@@ -62,7 +62,7 @@ export function GridCell({
       <div {...cellProps} className={cn(base, "justify-center px-0")}>
         {row.getCanSelect() && (
           <GridCheckbox
-            aria-label="Select row"
+            aria-label={text.selectRow}
             checked={row.getIsSelected()}
             onClick={stop}
             // The handler reads Shift from the click event for range selection.
@@ -78,7 +78,7 @@ export function GridCell({
         {!row.getIsGrouped() && row.getCanExpand() && (
           <button
             type="button"
-            aria-label={row.getIsExpanded() ? "Hide details" : "Show details"}
+            aria-label={row.getIsExpanded() ? text.hideDetails : text.showDetails}
             aria-expanded={row.getIsExpanded()}
             onClick={(e) => {
               e.stopPropagation();
@@ -127,7 +127,7 @@ export function GridCell({
             aria-hidden="true"
           />
           <span className="truncate">
-            {formatByType(def, cell.getValue()) || "(empty)"}
+            {formatByType(def, cell.getValue(), text) || text.emptyGroup}
           </span>
           <span className="shrink-0 text-xs font-normal text-muted-foreground tabular-nums">
             ({row.subRows.length})
@@ -142,7 +142,7 @@ export function GridCell({
         className={cn(base, align, "font-medium text-foreground tabular-nums")}
       >
         <span className="truncate">
-          {formatAggregate(def, cell.getValue())}
+          {formatAggregate(def, cell.getValue(), text)}
         </span>
       </div>
     );
@@ -171,7 +171,7 @@ export function GridCell({
       </div>
     );
 
-  const formatted = formatCellValue(def, value ?? null, row.original);
+  const formatted = formatCellValue(def, value ?? null, row.original, text);
   return (
     <div
       {...cellProps}

@@ -1,31 +1,31 @@
 /**
- * Where the rows come from. Three modes, decided by the props:
+ * Where the rows come from. Decided by the props, no data library needed:
  *
- * - client (`rows`):                 filter + search here; the table sorts, groups and pages.
- * - server pages (`dataSource`):     one request per page (TanStack Query, previous page kept
- *                                    on screen while the next loads).
- * - server infinite (`dataSource` + paginationMode "infinite"): pages appended as you scroll.
+ * - client (`rows`):                       filter and search here; the table sorts, groups and
+ *                                          pages.
+ * - data source (`dataSource`):            the grid loads pages itself (./use-server-data.ts):
+ *                                          cached, previous page kept on screen, stale requests
+ *                                          aborted. Pages or infinite scroll.
+ * - controlled server (`rows` + `rowCount`): the app loads pages with whatever it likes and
+ *                                          passes them in; the grid shows `rows` as they are and
+ *                                          says what it needs through `onRequestChange`. In
+ *                                          infinite mode `rows` is everything loaded so far, and
+ *                                          the grid asks for the next page as people scroll.
  */
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { GridPage, GridRequest } from "../contract.ts";
-import {
-  keepPreviousData,
-  useInfiniteQuery,
-  useQuery,
-} from "@tanstack/react-query";
-import { useEffect, useMemo, useRef } from "react";
 import { filterRows } from "../core/filtering.ts";
 import type { BooleanText } from "../core/locale-text.ts";
 import type { GridColumn } from "../types/column.ts";
-import type {
-  GridPaginationMode,
-  GridServerSource,
-  GridState,
-} from "../types/grid.ts";
+import type { GridPaginationMode, GridServerSource, GridState } from "../types/grid.ts";
+import { useServerData } from "./use-server-data.ts";
 
 const NO_ROWS: readonly never[] = [];
-const DEFAULT_STALE_TIME = 30_000;
+
+export type GridDataMode = "client" | "dataSource" | "controlled";
 
 export type GridData<T> = {
+  mode: GridDataMode;
   rows: readonly T[];
   /** Rows matching filters and search (all pages). */
   rowCount: number;
@@ -47,9 +47,18 @@ export type GridData<T> = {
   request: GridRequest;
 };
 
+/** The data mode for a set of props. */
+export function gridDataMode(props: { dataSource?: unknown; rowCount?: number }): GridDataMode {
+  if (props.dataSource !== undefined) return "dataSource";
+  if (props.rowCount !== undefined) return "controlled";
+  return "client";
+}
+
 export function useGridData<T>(options: {
   columns: readonly GridColumn<T>[];
   rows?: readonly T[];
+  rowCount?: number;
+  rowCountCapped?: boolean;
   dataSource?: GridServerSource<T>;
   paginationMode: GridPaginationMode;
   loading?: boolean;
@@ -57,89 +66,94 @@ export function useGridData<T>(options: {
   state: GridState;
   onRequestChange?: (request: GridRequest) => void;
   onPageLoad?: (page: GridPage<T>) => void;
+  /** Client and controlled grids: what "Try again" and refresh call. */
+  onRefresh?: () => unknown;
   /** Search matches booleans by the words the grid shows for them. */
   text: BooleanText;
 }): GridData<T> {
   const { columns, rows, dataSource, paginationMode, state } = options;
   // The words, not the object: apps often pass localeText inline, a new object each render.
   const { yes, no } = options.text;
-  const server = dataSource !== undefined;
-  const infinite = server && paginationMode === "infinite";
+  const mode = gridDataMode(options);
+  const infinite = paginationMode === "infinite";
+
+  // Controlled infinite: the page to ask for next. Starts over when the list changes.
+  const listKey = JSON.stringify([
+    state.pagination.pageSize,
+    state.sorting,
+    state.filters,
+    state.search,
+  ]);
+  const [next, setNext] = useState({ listKey, page: 0 });
+  const nextPage = next.listKey === listKey ? next.page : 0;
 
   const request = useMemo<GridRequest>(
     () => ({
-      page: state.pagination.pageIndex,
+      page: mode === "controlled" && infinite ? nextPage : state.pagination.pageIndex,
       pageSize: state.pagination.pageSize,
       sort: state.sorting.map((s) => ({ field: s.id, desc: s.desc })),
       filters: state.filters,
       search: state.search,
     }),
-    [state.pagination, state.sorting, state.filters, state.search],
+    [mode, infinite, nextPage, state.pagination, state.sorting, state.filters, state.search],
   );
 
-  // --- client ---------------------------------------------------------------------------
+  // --- client -------------------------------------------------------------------------------
   const filtered = useMemo(
     () =>
-      server
-        ? NO_ROWS
-        : filterRows(rows ?? NO_ROWS, columns, state.filters, state.search, { yes, no }),
-    [server, rows, columns, state.filters, state.search, yes, no],
+      mode === "client"
+        ? filterRows(rows ?? NO_ROWS, columns, state.filters, state.search, { yes, no })
+        : NO_ROWS,
+    [mode, rows, columns, state.filters, state.search, yes, no],
   );
 
-  // --- server, one page at a time ------------------------------------------------------------
-  const pageQuery = useQuery<GridPage<T>>({
-    queryKey: [...(dataSource?.queryKey ?? ["grid"]), "page", request],
-    queryFn: ({ signal }) => dataSource!.fetchRows(request, signal),
-    enabled: server && !infinite,
-    placeholderData: keepPreviousData,
-    staleTime: dataSource?.staleTime ?? DEFAULT_STALE_TIME,
+  // --- data source --------------------------------------------------------------------------
+  const server = useServerData<T>({
+    source: mode === "dataSource" ? dataSource : undefined,
+    request,
+    infinite,
   });
 
-  // --- server, infinite -----------------------------------------------------------------------
-  const infiniteKey = {
-    pageSize: request.pageSize,
-    sort: request.sort,
-    filters: request.filters,
-    search: request.search,
-  };
-  const infiniteQuery = useInfiniteQuery({
-    queryKey: [...(dataSource?.queryKey ?? ["grid"]), "infinite", infiniteKey],
-    queryFn: ({ pageParam, signal }) =>
-      dataSource!.fetchRows({ ...request, page: pageParam }, signal),
-    initialPageParam: 0,
-    getNextPageParam: (last: GridPage<T>, pages: GridPage<T>[]) => {
-      const loaded = pages.reduce((n, p) => n + p.rows.length, 0);
-      return loaded < last.rowCount && last.rows.length > 0
-        ? pages.length
-        : undefined;
-    },
-    enabled: infinite,
-    staleTime: dataSource?.staleTime ?? DEFAULT_STALE_TIME,
-  });
   // Callbacks in a ref: apps pass inline arrows, which mustn't refire the effects.
   const callbacks = useRef(options);
   useEffect(() => {
     callbacks.current = options;
   });
   useEffect(() => {
-    if (server) callbacks.current.onRequestChange?.(request);
-  }, [server, request]);
-  const loadedPage = infinite
-    ? infiniteQuery.data?.pages.at(-1)
-    : pageQuery.isPlaceholderData
-      ? undefined
-      : pageQuery.data;
+    if (mode !== "client") callbacks.current.onRequestChange?.(request);
+  }, [mode, request]);
+  const loadedPage = server.isPlaceholder ? undefined : server.page;
   useEffect(() => {
     if (loadedPage) callbacks.current.onPageLoad?.(loadedPage);
   }, [loadedPage]);
 
-  const infiniteRows = useMemo(
-    () => infiniteQuery.data?.pages.flatMap((p) => p.rows) ?? NO_ROWS,
-    [infiniteQuery.data],
-  );
+  // --- controlled server --------------------------------------------------------------------
+  const controlledRows = rows ?? NO_ROWS;
+  const controlledCount = options.rowCount ?? 0;
+  const controlledLoading = Boolean(options.loading);
+  const controlledHasNext =
+    mode === "controlled" && infinite && controlledRows.length < controlledCount;
+  const fetchNextControlled = useCallback(() => {
+    if (!controlledHasNext || controlledLoading) return;
+    const page = Math.ceil(controlledRows.length / state.pagination.pageSize);
+    setNext((current) =>
+      current.listKey === listKey && current.page >= page ? current : { listKey, page },
+    );
+  }, [
+    controlledHasNext,
+    controlledLoading,
+    controlledRows.length,
+    state.pagination.pageSize,
+    listKey,
+  ]);
+  // Client and controlled grids can only ask the app to load again.
+  const refreshFromApp = useCallback(() => {
+    void callbacks.current.onRefresh?.();
+  }, []);
 
-  if (!server)
+  if (mode === "client")
     return {
+      mode,
       rows: filtered,
       rowCount: filtered.length,
       rowCountCapped: false,
@@ -150,43 +164,43 @@ export function useGridData<T>(options: {
       hasNextPage: false,
       isFetchingNextPage: false,
       fetchNextPage: noop,
-      refetch: noop,
+      refetch: refreshFromApp,
       request,
     };
 
-  if (infinite) {
-    const pages = infiniteQuery.data?.pages;
+  if (mode === "controlled")
     return {
-      rows: infiniteRows,
-      rowCount: pages?.at(-1)?.rowCount ?? 0,
-      rowCountCapped: pages?.at(-1)?.rowCountCapped ?? false,
+      mode,
+      rows: controlledRows,
+      rowCount: controlledCount,
+      rowCountCapped: Boolean(options.rowCountCapped),
       totalCount: null,
-      isLoading: infiniteQuery.isPending,
-      isFetching: infiniteQuery.isFetching,
-      error: infiniteQuery.error,
-      hasNextPage: infiniteQuery.hasNextPage,
-      isFetchingNextPage: infiniteQuery.isFetchingNextPage,
-      fetchNextPage: () => {
-        if (infiniteQuery.hasNextPage && !infiniteQuery.isFetchingNextPage)
-          void infiniteQuery.fetchNextPage();
-      },
-      refetch: () => void infiniteQuery.refetch(),
+      isLoading: controlledLoading && controlledRows.length === 0,
+      isFetching: controlledLoading,
+      error: options.error ?? null,
+      hasNextPage: controlledHasNext,
+      isFetchingNextPage: infinite && controlledLoading && controlledRows.length > 0,
+      fetchNextPage: fetchNextControlled,
+      refetch: refreshFromApp,
       request,
     };
-  }
 
   return {
-    rows: pageQuery.data?.rows ?? NO_ROWS,
-    rowCount: pageQuery.data?.rowCount ?? 0,
-    rowCountCapped: pageQuery.data?.rowCountCapped ?? false,
+    mode,
+    rows: server.rows,
+    rowCount: server.page?.rowCount ?? 0,
+    rowCountCapped: server.page?.rowCountCapped ?? false,
     totalCount: null,
-    isLoading: pageQuery.isPending,
-    isFetching: pageQuery.isFetching,
-    error: pageQuery.error,
-    hasNextPage: false,
-    isFetchingNextPage: false,
-    fetchNextPage: noop,
-    refetch: () => void pageQuery.refetch(),
+    isLoading: server.isLoading,
+    isFetching: server.isFetching,
+    error: server.error,
+    hasNextPage: server.hasNextPage,
+    isFetchingNextPage: server.isFetchingNextPage,
+    fetchNextPage: server.fetchNextPage,
+    refetch: () => {
+      server.refetch();
+      void callbacks.current.onRefresh?.();
+    },
     request,
   };
 }

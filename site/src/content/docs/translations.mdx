@@ -1,0 +1,183 @@
+---
+title: Translations
+description: Show the grid in your people's language, one word or every word at a time.
+section: Guides
+order: 12
+---
+
+Every word the grid shows or reads out to screen readers comes from one object. Pass the words you want to change with `localeText`; anything you leave out stays in English.
+
+```tsx
+import { DataGrid, type GridLocaleTextOverrides } from "tablergrid";
+
+const GERMAN: GridLocaleTextOverrides = {
+  yes: "Ja",
+  no: "Nein",
+  search: "Suchen",
+  searchRows: "Zeilen durchsuchen",
+  searchPlaceholder: "Suchen…",
+  filters: "Filter",
+  filtersActive: (count) => `Filter (${count} aktiv)`,
+  addFilter: "Filter hinzufügen",
+  columns: "Spalten",
+  export: "Exportieren",
+  emptyTitle: "Noch keine Einträge",
+  noMatchTitle: "Keine passenden Zeilen",
+  rowsPerPage: "Zeilen pro Seite",
+  paginationRange: (from, to, total) => `${from}–${to} von ${total}`,
+  pageOf: (page, pageCount) => `Seite ${page} von ${pageCount}`,
+  selectionCount: (count, allMatching) =>
+    allMatching ? `Alle ${count} ausgewählt` : `${count} ausgewählt`,
+  operators: { contains: "enthält", equals: "ist gleich", isEmpty: "ist leer" },
+  aggregations: { sum: "Summe", avg: "Durchschnitt" },
+};
+
+<DataGrid localeText={GERMAN} rows={rows} columns={columns} getRowId={(r) => r.id} />;
+```
+
+Define the object outside your component (or in a `useMemo`), like your columns.
+
+## How it works
+
+- Most keys are plain text. Keys with a number or a name in them are functions; the grid passes the values in, so you can put them where your language needs them.
+- Counts arrive already formatted for the viewer's locale, such as `"1,234"`, as strings.
+- `operators` and `aggregations` are merged one label at a time, so you can translate a single operator.
+- `yes` and `no` are used everywhere a boolean is shown: cells, filters, chips, search and CSV files. Excel files keep real TRUE and FALSE values.
+- The `searchPlaceholder` and `emptyTitle` props still win over their keys, so a single grid can say something specific.
+- Numbers and dates already follow the viewer's browser locale. Column headers, select labels and your own cell text come from your columns, so translate them there.
+
+`DEFAULT_LOCALE_TEXT` holds the English words, if you want to build on them:
+
+```tsx
+import { DEFAULT_LOCALE_TEXT } from "tablergrid";
+
+const text = { ...DEFAULT_LOCALE_TEXT, noRows: "Nothing to show" };
+```
+
+## Every key
+
+`operators` maps each [filter operator](/tablergrid/docs/column-options#filter-operators-by-type) to its label, and `aggregations` maps `sum`, `avg`, `min`, `max` and `count` to the label in the totals row. The rest:
+
+| Key | Type | English |
+| --- | --- | --- |
+| `yes` | `string` | Yes |
+| `no` | `string` | No |
+| `emptyGroup` | `string` | (empty) |
+| `search` | `string` | Search |
+| `searchRows` | `string` | Search rows |
+| `searchPlaceholder` | `string` | Search… |
+| `clearSearch` | `string` | Clear search |
+| `loading` | `string` | Loading |
+| `refresh` | `string` | Refresh |
+| `refreshing` | `string` | Refreshing |
+| `filters` | `string` | Filters |
+| `filtersActive` | `(count) => string` | Filters (\{count\} active) |
+| `filterLogic` | `string` | How filters combine |
+| `filterLogicAnd` | `string` | Match all filters |
+| `filterLogicOr` | `string` | Match any filter |
+| `filtersEmpty` | `string` | No filters yet. Add one to narrow the rows. |
+| `filterWhere` | `string` | Where |
+| `filterAnd` | `string` | And |
+| `filterOr` | `string` | Or |
+| `filterColumn` | `string` | Column |
+| `filterCondition` | `string` | Condition |
+| `filterValue` | `(column) => string` | \{column\} filter value |
+| `filterValueFrom` | `(column) => string` | \{column\} filter value, from |
+| `filterValueTo` | `(column) => string` | \{column\} filter value, to |
+| `filterFromPlaceholder` | `string` | From |
+| `filterToPlaceholder` | `string` | To |
+| `filterValuePlaceholder` | `string` | Value |
+| `filterChoose` | `string` | Choose |
+| `filterChooseValues` | `string` | Choose values |
+| `removeFilterOn` | `(column) => string` | Remove filter on \{column\} |
+| `addFilter` | `string` | Add filter |
+| `clearAllFilters` | `string` | Clear all |
+| `groupedBy` | `string` | Grouped by |
+| `stopGroupingBy` | `(column) => string` | Stop grouping by \{column\} |
+| `expandAll` | `string` | Expand all |
+| `collapseAll` | `string` | Collapse all |
+| `chipAnd` | `string` | and |
+| `chipOr` | `string` | or |
+| `clearFilters` | `string` | Clear filters |
+| `columns` | `string` | Columns |
+| `columnsShown` | `(shown, total) => string` | Columns (\{shown\} of \{total\} shown) |
+| `columnsHint` | `string` | Drag headers to reorder. Use a header's ⋮ menu to pin. |
+| `showAllColumns` | `string` | Show all |
+| `resetColumns` | `string` | Reset columns |
+| `density` | `string` | Row density |
+| `densityCurrent` | `(density) => string` | Row density: \{density\} |
+| `densityCompact` | `string` | Compact |
+| `densityStandard` | `string` | Standard |
+| `densityComfortable` | `string` | Comfortable |
+| `export` | `string` | Export |
+| `exporting` | `string` | Exporting |
+| `exportingTooltip` | `string` | Exporting… |
+| `exportFailed` | `string` | The export failed. |
+| `exportCsv` | `string` | CSV |
+| `exportExcel` | `string` | Excel |
+| `exportThisPage` | `(count) => string` | This page (\{count\} rows) |
+| `exportAllMatching` | `(count) => string` | All matching (\{count\} rows) |
+| `exportAllFiltered` | `(count) => string` | All filtered (\{count\} rows) |
+| `exportSelected` | `(count) => string` | Selected (\{count\} rows) |
+| `savedViews` | `string` | Saved views |
+| `savedViewsNote` | `string` | Saved in this browser |
+| `noSavedViews` | `string` | No saved views yet. |
+| `deleteView` | `(name) => string` | Delete view \{name\} |
+| `saveCurrentView` | `string` | Save current view… |
+| `resetToDefault` | `string` | Reset to default |
+| `saveViewTitle` | `string` | Save view |
+| `saveViewDescription` | `string` | Keeps the filters, search, sort, columns and grouping you have now. Saving with an existing name replaces that view. |
+| `viewName` | `string` | Name |
+| `viewNamePlaceholder` | `string` | e.g. Failed this week |
+| `saveView` | `string` | Save view |
+| `cancel` | `string` | Cancel |
+| `close` | `string` | Close |
+| `rowCount` | `(count) => string` | \{count\} rows |
+| `rowsLoaded` | `(loaded, total) => string` | \{loaded\} of \{total\} rows loaded |
+| `noRows` | `string` | No rows |
+| `paginationRange` | `(from, to, total) => string` | \{from\}–\{to\} of \{total\} |
+| `filteredFrom` | `(total) => string` | (filtered from \{total\}) |
+| `footerSelected` | `(count) => string` | · \{count\} selected |
+| `loadingMore` | `string` | Loading more… |
+| `rowsPerPage` | `string` | Rows per page |
+| `pageOf` | `(page, pageCount) => string` | Page \{page\} of \{pageCount\} |
+| `pages` | `string` | Pages |
+| `firstPage` | `string` | First page |
+| `previousPage` | `string` | Previous page |
+| `nextPage` | `string` | Next page |
+| `lastPage` | `string` | Last page |
+| `selectedRows` | `string` | Selected rows |
+| `selectionCount` | `(count, allMatching) => string` | \{count\} selected; with `allMatching`, All \{count\} selected |
+| `selectAllMatching` | `(count) => string` | Select all \{count\} |
+| `clearSelection` | `string` | Clear |
+| `errorTitle` | `string` | Couldn't load the rows |
+| `errorDetail` | `string` | Check your connection and try again. |
+| `tryAgain` | `string` | Try again |
+| `noMatchTitle` | `string` | No rows match |
+| `noMatchDetail` | `string` | Try different words, or remove some filters. |
+| `clearFiltersAndSearch` | `string` | Clear filters and search |
+| `emptyTitle` | `string` | Nothing here yet |
+| `selectAllOnPage` | `string` | Select all rows on this page |
+| `selectAllLoaded` | `string` | Select all loaded rows |
+| `details` | `string` | Details |
+| `sortHint` | `string` | Sort (Shift+click to sort by more columns) |
+| `filtered` | `string` | Filtered |
+| `grouped` | `string` | Grouped |
+| `columnMenu` | `(column) => string` | \{column\} column menu |
+| `sortAscending` | `string` | Sort ascending |
+| `sortDescending` | `string` | Sort descending |
+| `clearSort` | `string` | Clear sort |
+| `filter` | `string` | Filter… |
+| `groupBy` | `(column) => string` | Group by \{column\} |
+| `stopGrouping` | `string` | Stop grouping |
+| `pinToStart` | `string` | Pin to start |
+| `pinToEnd` | `string` | Pin to end |
+| `unpin` | `string` | Unpin |
+| `resetWidth` | `string` | Reset width |
+| `hideColumn` | `string` | Hide column |
+| `selectRow` | `string` | Select row |
+| `showDetails` | `string` | Show details |
+| `hideDetails` | `string` | Hide details |
+| `editCell` | `(column) => string` | Edit \{column\} |
+| `saveFailed` | `string` | Couldn't save this change. |
+| `actionsFor` | `(row) => string` | Actions for \{row\} |

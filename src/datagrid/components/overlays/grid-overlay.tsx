@@ -39,9 +39,12 @@ export function GridOverlay({ viewportWidth }: { viewportWidth: number }) {
             : text.errorDetail
         }
         action={
-          <Button size="sm" variant="outline" onClick={data.refetch}>
-            <IconRefreshCw aria-hidden="true" /> {text.tryAgain}
-          </Button>
+          // Only offer it when something can load again: the grid's own data source, or the app's onRefresh.
+          (data.mode === "dataSource" || props.onRefresh) && (
+            <Button size="sm" variant="outline" onClick={data.refetch}>
+              <IconRefreshCw aria-hidden="true" /> {text.tryAgain}
+            </Button>
+          )
         }
       />
     );

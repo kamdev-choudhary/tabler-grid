@@ -30,7 +30,7 @@ import { useGrid } from "../../core/context.ts";
 
 /** Save the current filters, sort, columns and grouping under a name; switch between them. */
 export function ViewsMenu() {
-  const { views, grid } = useGrid();
+  const { views, grid, text } = useGrid();
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
   const changed = Object.keys(grid.diff()).length > 0;
@@ -46,14 +46,14 @@ export function ViewsMenu() {
   return (
     <>
       <DropdownMenu>
-        <Tooltip label="Saved views">
+        <Tooltip label={text.savedViews}>
           <DropdownMenuTrigger
             render={
               <Button
                 variant="ghost"
                 size="icon-sm"
                 className="text-muted-foreground hover:text-foreground aria-expanded:text-foreground"
-                aria-label="Saved views"
+                aria-label={text.savedViews}
               />
             }
           >
@@ -62,11 +62,11 @@ export function ViewsMenu() {
         </Tooltip>
         <DropdownMenuContent align="end" className="w-60">
           <MenuNote className="text-xs font-normal text-muted-foreground">
-            Saved in this browser
+            {text.savedViewsNote}
           </MenuNote>
           {views.views.length === 0 && (
             <p className="px-2 py-1.5 text-sm text-muted-foreground">
-              No saved views yet.
+              {text.noSavedViews}
             </p>
           )}
           {views.views.map((view) => (
@@ -78,7 +78,7 @@ export function ViewsMenu() {
               <span className="truncate">{view.name}</span>
               <button
                 type="button"
-                aria-label={`Delete view ${view.name}`}
+                aria-label={text.deleteView(view.name)}
                 onClick={(e) => {
                   e.stopPropagation();
                   e.preventDefault();
@@ -92,22 +92,19 @@ export function ViewsMenu() {
           ))}
           <DropdownMenuSeparator />
           <DropdownMenuItem disabled={!changed} onClick={() => setNaming(true)}>
-            <IconSave /> Save current view…
+            <IconSave /> {text.saveCurrentView}
           </DropdownMenuItem>
           <DropdownMenuItem disabled={!changed} onClick={() => grid.reset()}>
-            <IconRotateCcw /> Reset to default
+            <IconRotateCcw /> {text.resetToDefault}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
       <Dialog open={naming} onOpenChange={setNaming}>
-        <DialogContent className="sm:max-w-sm">
+        <DialogContent className="sm:max-w-sm" closeLabel={text.close}>
           <DialogHeader>
-            <DialogTitle>Save view</DialogTitle>
-            <DialogDescription>
-              Keeps the filters, search, sort, columns and grouping you have
-              now. Saving with an existing name replaces that view.
-            </DialogDescription>
+            <DialogTitle>{text.saveViewTitle}</DialogTitle>
+            <DialogDescription>{text.saveViewDescription}</DialogDescription>
           </DialogHeader>
           <DialogBody>
           <form
@@ -118,12 +115,12 @@ export function ViewsMenu() {
             }}
             className="space-y-2"
           >
-            <Label htmlFor="grid-view-name">Name</Label>
+            <Label htmlFor="grid-view-name">{text.viewName}</Label>
             <Input
               id="grid-view-name"
               autoFocus
               maxLength={60}
-              placeholder="e.g. Failed this week"
+              placeholder={text.viewNamePlaceholder}
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
@@ -131,10 +128,10 @@ export function ViewsMenu() {
           </DialogBody>
           <DialogFooter>
             <Button variant="outline" onClick={() => setNaming(false)}>
-              Cancel
+              {text.cancel}
             </Button>
             <Button type="submit" form="grid-save-view" disabled={!name.trim()}>
-              Save view
+              {text.saveView}
             </Button>
           </DialogFooter>
         </DialogContent>

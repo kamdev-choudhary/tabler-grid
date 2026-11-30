@@ -29,7 +29,7 @@ import { formatCount } from "../../core/locale.ts";
 /** Download what's shown, the selection, or (server grids) every matching row. */
 export function ExportMenu() {
   const grid = useGrid();
-  const { serverSide, selection, data, props } = grid;
+  const { serverSide, selection, data, props, text } = grid;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const ExportIcon = busy ? IconLoaderCircle : problem ? IconTriangleAlert : IconDownload;
@@ -40,10 +40,10 @@ export function ExportMenu() {
     setProblem(null);
     try {
       const table = await collectExport(grid, scope);
-      if (format === "csv") exportCsv(table, fileName);
+      if (format === "csv") exportCsv(table, fileName, text);
       else await exportExcel(table, fileName);
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : "The export failed.");
+      setProblem(error instanceof Error ? error.message : text.exportFailed);
     } finally {
       setBusy(false);
     }
@@ -53,28 +53,33 @@ export function ExportMenu() {
     ? [
         {
           scope: "shown",
-          label: `This page (${formatCount(data.rows.length)} rows)`,
+          label: text.exportThisPage(formatCount(data.rows.length)),
         },
-        {
-          scope: "all",
-          label: `All matching (${formatCount(Math.min(data.rowCount, MAX_EXPORT_ROWS))} rows)`,
-        },
+        // Every matching row needs a way to fetch them: only a data source has one.
+        ...(props.dataSource
+          ? [
+              {
+                scope: "all" as const,
+                label: text.exportAllMatching(formatCount(Math.min(data.rowCount, MAX_EXPORT_ROWS))),
+              },
+            ]
+          : []),
       ]
     : [
         {
           scope: "shown",
-          label: `All filtered (${formatCount(data.rowCount)} rows)`,
+          label: text.exportAllFiltered(formatCount(data.rowCount)),
         },
       ];
   if (selection.ids.length > 0)
     scopes.push({
       scope: "selected",
-      label: `Selected (${formatCount(selection.rows.length)} rows)`,
+      label: text.exportSelected(formatCount(selection.rows.length)),
     });
 
   return (
     <DropdownMenu>
-      <Tooltip label={problem ?? (busy ? "Exporting…" : "Export")}>
+      <Tooltip label={problem ?? (busy ? text.exportingTooltip : text.export)}>
         <DropdownMenuTrigger
           render={
             <Button
@@ -82,7 +87,7 @@ export function ExportMenu() {
               size="icon-sm"
               className="text-muted-foreground hover:text-foreground aria-expanded:text-foreground"
               disabled={busy}
-              aria-label={busy ? "Exporting" : "Export"}
+              aria-label={busy ? text.exporting : text.export}
             />
           }
         >
@@ -107,7 +112,7 @@ export function ExportMenu() {
           <div key={format}>
             {i > 0 && <DropdownMenuSeparator />}
             <MenuNote className="text-xs font-normal text-muted-foreground">
-              {format === "csv" ? "CSV" : "Excel"}
+              {format === "csv" ? text.exportCsv : text.exportExcel}
             </MenuNote>
             {scopes.map(({ scope, label }) => (
               <DropdownMenuItem

@@ -1,5 +1,6 @@
 import { toDayKey } from "../contract.ts";
 import { headerName } from "../core/format.ts";
+import { DEFAULT_LOCALE_TEXT, type BooleanText } from "../core/locale-text.ts";
 import type { ExportCell, ExportTable } from "./collect.ts";
 import { downloadBlob } from "./download.ts";
 
@@ -7,12 +8,16 @@ import { downloadBlob } from "./download.ts";
 const BOM = String.fromCharCode(0xfeff);
 
 /** CSV with a BOM, so Excel opens non-ASCII text correctly. */
-export function exportCsv(data: ExportTable, fileName: string) {
+export function exportCsv(
+  data: ExportTable,
+  fileName: string,
+  text: BooleanText = DEFAULT_LOCALE_TEXT,
+) {
   const lines = [
     data.columns.map((c) => csvField(headerName(c))).join(","),
     ...data.rows.map((row) =>
       row
-        .map((cell) => csvField(toText(cell), typeof cell === "string"))
+        .map((cell) => csvField(toText(cell, text), typeof cell === "string"))
         .join(","),
     ),
   ];
@@ -24,10 +29,10 @@ export function exportCsv(data: ExportTable, fileName: string) {
   );
 }
 
-function toText(cell: ExportCell): string {
+function toText(cell: ExportCell, text: BooleanText): string {
   if (cell === null) return "";
   if (cell instanceof Date) return toDayKey(cell) ?? "";
-  if (typeof cell === "boolean") return cell ? "Yes" : "No";
+  if (typeof cell === "boolean") return cell ? text.yes : text.no;
   return String(cell);
 }
 

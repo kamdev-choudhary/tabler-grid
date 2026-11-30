@@ -10,7 +10,7 @@ import {
 } from "@tanstack/react-table";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { GridPage } from "../contract.ts";
-import { useGridData, type GridData } from "../data/use-grid-data.ts";
+import { gridDataMode, useGridData, type GridData } from "../data/use-grid-data.ts";
 import {
   useCellEditing,
   type CellEditingApi,
@@ -69,7 +69,9 @@ export type GridContextValue = {
 
 export function useDataGrid<T>(props: DataGridProps<T>): GridContextValue {
   const columns = props.columns as readonly GridColumn<AnyRow>[];
-  const serverSide = props.dataSource !== undefined;
+  // A data source, or rows the app pages itself (`rowCount`): sorting, filtering and paging
+  // happen on the server.
+  const serverSide = gridDataMode(props) !== "client";
   const paginationMode = props.paginationMode ?? "pages";
   const infinite = paginationMode === "infinite";
   const pageSizeOptions = props.pageSizeOptions ?? DEFAULT_PAGE_SIZE_OPTIONS;
@@ -115,6 +117,8 @@ export function useDataGrid<T>(props: DataGridProps<T>): GridContextValue {
   const data = useGridData<AnyRow>({
     columns,
     rows: props.rows,
+    rowCount: props.rowCount,
+    rowCountCapped: props.rowCountCapped,
     dataSource: props.dataSource,
     paginationMode,
     loading: props.loading,
@@ -122,6 +126,7 @@ export function useDataGrid<T>(props: DataGridProps<T>): GridContextValue {
     state,
     onRequestChange: props.onRequestChange,
     onPageLoad: props.onPageLoad as ((page: GridPage<AnyRow>) => void) | undefined,
+    onRefresh: props.onRefresh,
     text,
   });
 

@@ -25,7 +25,7 @@ import { headerName } from "../../core/format.ts";
 
 /** The ⋮ menu on a column header: sort, filter, group, pin, hide, reset width. */
 export function ColumnMenu({ column }: { column: GridTableColumn }) {
-  const { flags, grid } = useGrid();
+  const { flags, grid, text } = useGrid();
   const { openFilters } = useGridUi();
   const def = column.columnDef.meta?.column;
   if (!def) return null;
@@ -48,7 +48,7 @@ export function ColumnMenu({ column }: { column: GridTableColumn }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={`${headerName(def)} column menu`}
+        aria-label={text.columnMenu(headerName(def))}
         onClick={(e) => e.stopPropagation()}
         className={cn(
           "flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-[opacity,background-color] duration-200 ease-standard",
@@ -64,17 +64,17 @@ export function ColumnMenu({ column }: { column: GridTableColumn }) {
               disabled={sorted === "asc"}
               onClick={() => column.toggleSorting(false)}
             >
-              <IconArrowUp /> Sort ascending
+              <IconArrowUp /> {text.sortAscending}
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={sorted === "desc"}
               onClick={() => column.toggleSorting(true)}
             >
-              <IconArrowDown /> Sort descending
+              <IconArrowDown /> {text.sortDescending}
             </DropdownMenuItem>
             {sorted && (
               <DropdownMenuItem onClick={() => column.clearSorting()}>
-                <IconArrowUpDown /> Clear sort
+                <IconArrowUpDown /> {text.clearSort}
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
@@ -82,13 +82,13 @@ export function ColumnMenu({ column }: { column: GridTableColumn }) {
         )}
         {filterable && (
           <DropdownMenuItem onClick={() => openFilters(column.id)}>
-            <IconListFilter /> Filter…
+            <IconListFilter /> {text.filter}
           </DropdownMenuItem>
         )}
         {column.getCanGroup() && (
           <DropdownMenuItem onClick={() => column.toggleGrouping()}>
             <IconLayers />
-            {grouped ? "Stop grouping" : `Group by ${headerName(def)}`}
+            {grouped ? text.stopGrouping : text.groupBy(headerName(def))}
           </DropdownMenuItem>
         )}
         {(filterable || column.getCanGroup()) && <DropdownMenuSeparator />}
@@ -96,29 +96,29 @@ export function ColumnMenu({ column }: { column: GridTableColumn }) {
           <>
             {pinned !== "start" && (
               <DropdownMenuItem onClick={() => column.pin("start")}>
-                <IconArrowLeftToLine /> Pin to start
+                <IconArrowLeftToLine /> {text.pinToStart}
               </DropdownMenuItem>
             )}
             {pinned !== "end" && (
               <DropdownMenuItem onClick={() => column.pin("end")}>
-                <IconArrowRightToLine /> Pin to end
+                <IconArrowRightToLine /> {text.pinToEnd}
               </DropdownMenuItem>
             )}
             {pinned && (
               <DropdownMenuItem onClick={() => column.pin(false)}>
-                <IconPinOff /> Unpin
+                <IconPinOff /> {text.unpin}
               </DropdownMenuItem>
             )}
           </>
         )}
         {column.getCanResize() && (
           <DropdownMenuItem onClick={() => column.resetSize()}>
-            <IconRotateCcw /> Reset width
+            <IconRotateCcw /> {text.resetWidth}
           </DropdownMenuItem>
         )}
         {column.getCanHide() && (
           <DropdownMenuItem onClick={() => column.toggleVisibility(false)}>
-            <IconEyeOff /> Hide column
+            <IconEyeOff /> {text.hideColumn}
           </DropdownMenuItem>
         )}
       </DropdownMenuContent>

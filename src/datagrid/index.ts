@@ -51,3 +51,10 @@ export {
   type ListResponse,
 } from "./server-adapter.ts";
 export { GridSelect } from "./components/toolbar/grid-select.tsx";
+
+// Translations.
+export {
+  DEFAULT_LOCALE_TEXT,
+  type GridLocaleText,
+  type GridLocaleTextOverrides,
+} from "./core/locale-text.ts";

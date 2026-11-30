@@ -23,9 +23,12 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  closeLabel = "Close",
   ...props
 }: ComponentProps<typeof DialogPrimitive.Popup> & {
   showCloseButton?: boolean;
+  /** Accessible name of the close button. */
+  closeLabel?: string;
 }) {
   return (
     <DialogPrimitive.Portal>
@@ -44,7 +47,7 @@ function DialogContent({
 
         {showCloseButton && (
           <DialogPrimitive.Close
-            aria-label="Close"
+            aria-label={closeLabel}
             className="absolute top-4 right-4 grid size-9 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground active:bg-foreground/12"
           >
             <IconX />

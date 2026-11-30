@@ -46,7 +46,7 @@ order: 1
 | Prop | Type | Default | |
 | --- | --- | --- | --- |
 | `toolbarActions` | `ReactNode` | | Your controls, on the start side of the toolbar. |
-| `searchPlaceholder` | `string` | `"Search…"` | |
+| `searchPlaceholder` | `string` | `"Search…"` | Wins over `localeText.searchPlaceholder`. |
 | `enableSearch` | `boolean` | `true` | |
 | `enableFilters` | `boolean` | `true` | |
 | `enableFilterLogic` | `boolean` | `true` | False hides the AND/OR choice. |
@@ -65,6 +65,8 @@ order: 1
 | `initialState` | `Partial<GridState>` | | Starting sort, filters, grouping, visibility and so on. |
 | `stateKey` | `string` | | Turns on saved views, and names the URL parameter. |
 | `syncUrl` | `boolean` | `false` | Keep the state in the URL. Needs `stateKey`. |
+| `state` | `Partial<GridState>` | | Controlled keys. See [Controlled state](/tablergrid/docs/controlled-state). |
+| `onStateChange` | `(state: GridState) => void` | | Every change to the state, with the whole next state. |
 
 ## Appearance
 
@@ -73,10 +75,13 @@ order: 1
 | `height` | `number \| string \| "fill"` | `560` | Height of the scrolling area. `"fill"` ends at the bottom of the window. |
 | `className` | `string` | | Classes for the outer box. |
 | `aria-label` | `string` | | The grid's accessible name. |
-| `emptyTitle` | `string` | `"Nothing here yet"` | Shown when there are no rows at all. |
+| `localeText` | `GridLocaleTextOverrides` | English | The grid's words. See [Translations](/tablergrid/docs/translations). |
+| `emptyTitle` | `string` | `"Nothing here yet"` | Shown when there are no rows at all. Wins over `localeText.emptyTitle`. |
 | `emptyMessage` | `ReactNode` | | A line under the title. |
 | `emptyAction` | `ReactNode` | | A button under the message. |
 
 ## Types
 
-All of these are exported from `tablergrid`: `DataGridProps`, `GridColumn`, `GridCellParams`, `GridOption`, `GridAlign`, `GridAggregation`, `GridState`, `GridDensity`, `GridPaginationMode`, `GridSortItem`, `GridSavedView`, `GridSelection`, `GridCellEdit`, `GridServerSource`, `GridRequest`, `GridPage`, `GridFilterItem`, `GridFilterModel`, `RowAction` and `GridIcon`.
+All of these are exported from `tablergrid`: `DataGridProps`, `GridColumn`, `GridCellParams`, `GridOption`, `GridAlign`, `GridAggregation`, `GridState`, `GridDensity`, `GridPaginationMode`, `GridSortItem`, `GridSavedView`, `GridSelection`, `GridCellEdit`, `GridServerSource`, `GridRequest`, `GridPage`, `GridFilterItem`, `GridFilterModel`, `RowAction`, `GridIcon`, `GridLocaleText` and `GridLocaleTextOverrides`.
+
+`DEFAULT_LOCALE_TEXT` holds the English words.

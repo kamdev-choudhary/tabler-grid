@@ -25,7 +25,7 @@ export function CellEditor({
   column: GridColumn<AnyRow>;
   value: unknown;
 }) {
-  const { editing } = useGrid();
+  const { editing, text } = useGrid();
   const type = columnType(column);
   const [draft, setDraft] = useState(() => toDraft(type, value));
   const [problem, setProblem] = useState<string | null>(null);
@@ -48,7 +48,7 @@ export function CellEditor({
       if (!save()) e.preventDefault();
     }
   };
-  const label = `Edit ${headerName(column)}`;
+  const label = text.editCell(headerName(column));
   const common = {
     autoFocus: true,
     "aria-label": label,

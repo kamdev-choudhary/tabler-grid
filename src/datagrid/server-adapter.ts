@@ -80,13 +80,14 @@ export function fromListResponse<T>(response: ListResponse<T>): GridPage<T> {
  * A GridServerSource over a simple REST list endpoint.
  *
  *   dataSource={listSource({
- *     queryKey: ["contacts"],
+ *     key: tenantId,
  *     fetch: (params, signal) =>
  *       fetch(`/api/contacts?${new URLSearchParams(params as Record<string, string>)}`, { signal }).then((r) => r.json()),
  *   })}
  */
 export function listSource<T>(options: {
-  queryKey: readonly unknown[];
+  /** Change it to drop cached pages and load again (see GridServerSource.key). */
+  key?: unknown;
   fetch: (params: ListParams, signal: AbortSignal) => Promise<ListResponse<T>>;
   sortMap?: Record<string, string>;
   filterMap?: Record<string, string>;
@@ -97,7 +98,7 @@ export function listSource<T>(options: {
 }): GridServerSource<T> {
   const { sortMap, filterMap, filterModel } = options;
   return {
-    queryKey: options.queryKey,
+    ...(options.key === undefined ? {} : { key: options.key }),
     maxPageSize: options.maxPageSize ?? 100,
     ...(options.staleTime === undefined ? {} : { staleTime: options.staleTime }),
     fetchRows: async (request, signal) =>

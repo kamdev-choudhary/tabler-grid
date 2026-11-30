@@ -27,7 +27,7 @@ export function HeaderCell({
   header: GridHeader;
   colIndex: number;
 }) {
-  const { table, flags, grid, infinite, serverSide } = useGrid();
+  const { table, flags, grid, infinite, serverSide, text } = useGrid();
   const { column } = header;
   const def = column.columnDef.meta?.column;
   const [dropTarget, setDropTarget] = useState(false);
@@ -57,9 +57,7 @@ export function HeaderCell({
       >
         <GridCheckbox
           aria-label={
-            pageScoped
-              ? "Select all rows on this page"
-              : "Select all loaded rows"
+            pageScoped ? text.selectAllOnPage : text.selectAllLoaded
           }
           checked={all}
           indeterminate={some && !all}
@@ -77,12 +75,12 @@ export function HeaderCell({
       <div
         role="columnheader"
         aria-colindex={colIndex}
-        aria-label={column.id === DETAIL_COLUMN ? "Details" : undefined}
+        aria-label={column.id === DETAIL_COLUMN ? text.details : undefined}
         className={base}
         style={style}
       >
         <span className="sr-only">
-          {column.id === DETAIL_COLUMN ? "Details" : ""}
+          {column.id === DETAIL_COLUMN ? text.details : ""}
         </span>
       </div>
     );
@@ -164,9 +162,7 @@ export function HeaderCell({
           align === "end" && "flex-row-reverse",
         )}
         title={
-          column.getCanSort()
-            ? "Sort (Shift+click to sort by more columns)"
-            : undefined
+          column.getCanSort() ? text.sortHint : undefined
         }
       >
         <span
@@ -189,14 +185,14 @@ export function HeaderCell({
           <IconListFilter
             size={13}
             className="shrink-0 text-primary"
-            aria-label="Filtered"
+            aria-label={text.filtered}
           />
         )}
         {!serverSide && grid.state.grouping.includes(column.id) && (
           <IconLayers
             size={13}
             className="shrink-0 text-primary"
-            aria-label="Grouped"
+            aria-label={text.grouped}
           />
         )}
       </button>

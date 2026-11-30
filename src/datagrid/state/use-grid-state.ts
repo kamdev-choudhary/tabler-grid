@@ -50,7 +50,7 @@ function withControlled(
     const value = controlled[key];
     if (value === undefined || value === internal[key]) continue;
     if (next === internal) next = { ...internal };
-    (next as Record<string, unknown>)[key] = value;
+    (next as unknown as Record<string, unknown>)[key] = value;
   }
   return next;
 }

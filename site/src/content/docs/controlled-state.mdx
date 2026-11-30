@@ -1,0 +1,80 @@
+---
+title: Controlled state
+description: Own any part of the grid's state in your app, for example to keep the sort in your router or share filters with other parts of the page.
+section: Guides
+order: 13
+---
+
+By default the grid keeps its own [state](/tablergrid/docs/saved-views-and-url#the-grids-state): sort, filters, search, columns, grouping, page and density. You can take over any part of it with two props:
+
+| Prop | |
+| --- | --- |
+| `state` | The keys you control. The grid shows exactly these values. |
+| `onStateChange` | Called with the whole next state after every change, controlled or not. |
+
+Keys you leave out of `state` stay with the grid, so you only control what you need.
+
+## Controlling the sort
+
+```tsx
+import { DataGrid, type GridSortItem } from "tablergrid";
+
+function Shipments({ rows }: { rows: Shipment[] }) {
+  const [sorting, setSorting] = useState<GridSortItem[]>([{ id: "shippedOn", desc: true }]);
+  return (
+    <DataGrid
+      rows={rows}
+      columns={columns}
+      getRowId={(s) => s.id}
+      state={{ sorting }}
+      onStateChange={(next) => setSorting(next.sorting)}
+    />
+  );
+}
+```
+
+When someone clicks a header, the grid calls `onStateChange` with the new sort. Until you pass it back in `state`, the grid keeps showing your value. That means you can refuse a change, change it, or apply it later.
+
+## Filters from outside the grid
+
+Controlling `filters` lets other parts of the page set them, for example a sidebar:
+
+```tsx
+const [filters, setFilters] = useState<GridFilterModel>({ logic: "and", items: [] });
+
+<StatusSidebar
+  onPick={(status) =>
+    setFilters({ logic: "and", items: [{ field: "status", operator: "is", value: status }] })
+  }
+/>
+<DataGrid
+  state={{ filters }}
+  onStateChange={(next) => setFilters(next.filters)}
+  {...rest}
+/>;
+```
+
+The filter panel and the chips above the rows show your filters, and people can still edit them there.
+
+## Keeping state in your router
+
+`onStateChange` is also the place to write state to your own router, if you'd rather not use the grid's `syncUrl`:
+
+```tsx
+const [search, setSearch] = useSearchParams();
+const sorting = JSON.parse(search.get("sort") ?? "[]");
+
+<DataGrid
+  state={{ sorting }}
+  onStateChange={(next) => setSearch({ sort: JSON.stringify(next.sorting) }, { replace: true })}
+  {...rest}
+/>;
+```
+
+## Details
+
+- `onStateChange` fires after the grid renders, never during, so it's safe to set state in it.
+- Changing sort, filters, search or grouping goes back to the first page. The next state you get already has `pagination.pageIndex` set to 0.
+- Applying a saved view, choosing **Reset to default**, or loading a URL from `syncUrl` that differs from the defaults also calls `onStateChange`.
+- `initialState` still sets the starting value of keys you don't control.
+- A value equal to the current one doesn't call `onStateChange`.

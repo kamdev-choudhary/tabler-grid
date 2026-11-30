@@ -10,6 +10,7 @@ import {
   IconEllipsisVertical,
 } from "../../icons/glyphs.ts";
 import type { GridColumn } from "../types/column.ts";
+import { useGrid } from "../core/context.ts";
 
 /** An icon component that takes `size`/`className` (tabler, lucide, ...), or any element. */
 export type GridIcon =
@@ -74,32 +75,38 @@ export function actionsColumn<TRow>({
     renderCell: ({ row }) => {
       const actions = items(row);
       if (actions.length === 0) return null;
-      return (
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            aria-label={`Actions for ${label(row)}`}
-            onClick={(e) => e.stopPropagation()}
-            className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors duration-200 ease-standard outline-none hover:bg-foreground/8 hover:text-foreground active:bg-foreground/12 focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:bg-foreground/8 data-popup-open:text-foreground"
-          >
-            <IconEllipsisVertical />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="min-w-48">
-            {actions.map((action) => (
-              <Fragment key={action.label}>
-              {action.separatorBefore && <DropdownMenuSeparator />}
-              <DropdownMenuItem
-                variant={action.destructive ? "destructive" : "default"}
-                disabled={action.disabled}
-                onClick={action.onSelect}
-              >
-                {renderGridIcon(action.icon)}
-                {action.label}
-              </DropdownMenuItem>
-              </Fragment>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      );
+      return <RowActions actions={actions} rowLabel={label(row)} />;
     },
   };
+}
+
+/** The ⋯ button and its menu. A component, so it can read the grid's words from context. */
+function RowActions({ actions, rowLabel }: { actions: RowAction[]; rowLabel: string }) {
+  const { text } = useGrid();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={text.actionsFor(rowLabel)}
+        onClick={(e) => e.stopPropagation()}
+        className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors duration-200 ease-standard outline-none hover:bg-foreground/8 hover:text-foreground active:bg-foreground/12 focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:bg-foreground/8 data-popup-open:text-foreground"
+      >
+        <IconEllipsisVertical />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="min-w-48">
+        {actions.map((action) => (
+          <Fragment key={action.label}>
+            {action.separatorBefore && <DropdownMenuSeparator />}
+            <DropdownMenuItem
+              variant={action.destructive ? "destructive" : "default"}
+              disabled={action.disabled}
+              onClick={action.onSelect}
+            >
+              {renderGridIcon(action.icon)}
+              {action.label}
+            </DropdownMenuItem>
+          </Fragment>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }

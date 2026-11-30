@@ -36,7 +36,10 @@ const ROW_TONES = {
  *   <DataGrid rows={drivers} columns={columns} getRowId={(d) => d.id} />
  *
  * Server-side (your API applies page/sort/filters/search; see `tablergrid/contract`):
- *   <DataGrid dataSource={{ queryKey: ["bookings"], fetchRows }} columns={columns} getRowId={(b) => b.id} />
+ *   <DataGrid dataSource={{ fetchRows }} columns={columns} getRowId={(b) => b.id} />
+ *
+ * Server-side with your own data loading (TanStack Query, SWR, …):
+ *   <DataGrid rows={page.rows} rowCount={page.rowCount} loading={isFetching} onRequestChange={setRequest} … />
  *
  * See the README for every option.
  */

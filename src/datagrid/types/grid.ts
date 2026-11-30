@@ -37,23 +37,31 @@ export type GridSavedView = {
 };
 
 /**
- * Server-side data. The grid sends page, sort, filters and search; the server returns one page
- * and the total. The request contract is in `tablergrid/contract`:
+ * Server-side data loaded by the grid itself, with any fetch function (no data library needed).
+ * The grid sends page, sort, filters and search; the server returns one page and the total. Pages
+ * are cached for `staleTime`, the previous page stays on screen while the next loads, and a request
+ * that's no longer wanted is aborted. The request contract is in `tablergrid/contract`:
  *
  *   dataSource={{
- *     queryKey: ["bookings"],
  *     fetchRows: async (request, signal) =>
  *       (await fetch(`/api/bookings?${new URLSearchParams(encodeGridRequest(request))}`, { signal })).json(),
  *   }}
+ *
+ * To load data with your own library instead (TanStack Query, SWR, …), leave this out and pass
+ * `rows` with `rowCount`; see `rowCount`.
  */
 export interface GridServerSource<TRow> {
-  /** Base TanStack Query key; the request is appended. Invalidate it to refresh the grid. */
-  queryKey: readonly unknown[];
+  /** Loads one page. Throwing (or rejecting) shows the error state with "Try again". */
   fetchRows: (
     request: GridRequest,
     signal: AbortSignal,
   ) => Promise<GridPage<TRow>>;
-  /** How long a page stays fresh, in ms. Default 30 seconds. */
+  /**
+   * Change it to drop cached pages and load again, for example after saving a row, or when
+   * something outside the grid that `fetchRows` reads changes. Compared by value.
+   */
+  key?: unknown;
+  /** How long a loaded page is reused without asking again, in ms. Default 30 seconds. */
   staleTime?: number;
   /** Biggest page the endpoint serves; "Export all" pages at this size. Default GRID_MAX_PAGE_SIZE. */
   maxPageSize?: number;
@@ -82,17 +90,32 @@ export interface DataGridProps<TRow> {
   /** Stable id of a row (used for selection, editing and keeping scroll position). */
   getRowId: (row: TRow) => string;
 
-  /** Client-side data: every row; the grid filters, sorts, groups and pages it. */
+  /**
+   * The rows. Without `rowCount`, every row: the grid filters, sorts, groups and pages them.
+   * With `rowCount`, the rows your server returned for the current request, shown as they are
+   * (in infinite mode, every row loaded so far).
+   */
   rows?: readonly TRow[];
-  /** Server-side data (instead of `rows`). */
+  /**
+   * Pages, sorts and filters on your server with your own data loading (TanStack Query, SWR,
+   * RTK Query, …): pass `rows` for the current request and the number of rows matching it here,
+   * and load what `onRequestChange` asks for.
+   */
+  rowCount?: number;
+  /** With `rowCount`: more rows match than your server counted; the footer shows "N+". */
+  rowCountCapped?: boolean;
+  /** Server-side data the grid loads itself (instead of `rows`). */
   dataSource?: GridServerSource<TRow>;
-  /** Server grids: the request for what's on screen (filters, search, sort, page), on every change. */
+  /**
+   * Server grids: the request for what's on screen (page, sort, filters, search), on every change.
+   * With `rowCount`, load it and pass the result as `rows`.
+   */
   onRequestChange?: (request: GridRequest) => void;
-  /** Server grids: each page as it lands (with the endpoint's `meta`), not placeholder data. */
+  /** `dataSource` grids: each page as it lands (with the endpoint's `meta`), not placeholder data. */
   onPageLoad?: (page: GridPage<TRow>) => void;
-  /** Client-side grids: show a loading state (e.g. while `rows` are fetched). */
+  /** Show that rows are loading: skeleton rows at first, then a spinner while keeping the rows. */
   loading?: boolean;
-  /** Client-side grids: show an error state. */
+  /** Show an error state (with "Try again" when `onRefresh` is set). */
   error?: unknown;
 
   /** Default "pages". */
