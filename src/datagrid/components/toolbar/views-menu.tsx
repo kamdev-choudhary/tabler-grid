@@ -14,6 +14,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "../../../ui/dropdown-menu.tsx";
 import { Input } from "../../../ui/input.tsx";
@@ -25,7 +28,7 @@ import {
   IconSave,
   IconTrash2,
 } from "../../../icons/glyphs.ts";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useGrid } from "../../core/context.ts";
 
 /** Save the current filters, sort, columns and grouping under a name; switch between them. */
@@ -33,6 +36,9 @@ export function ViewsMenu() {
   const { views, grid, text } = useGrid();
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
+  // Unique per grid: two grids with saved views on one page mustn't share ids.
+  const formId = useId();
+  const inputId = useId();
   const changed = Object.keys(grid.diff()).length > 0;
 
   const save = () => {
@@ -70,27 +76,31 @@ export function ViewsMenu() {
             </p>
           )}
           {views.views.map((view) => (
-            <DropdownMenuItem
-              key={view.id}
-              onClick={() => grid.apply(view.state)}
-              className="justify-between"
-            >
+            <DropdownMenuItem key={view.id} onClick={() => grid.apply(view.state)}>
               <span className="truncate">{view.name}</span>
-              <button
-                type="button"
-                aria-label={text.deleteView(view.name)}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  e.preventDefault();
-                  views.remove(view.id);
-                }}
-                className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-200 ease-standard hover:bg-destructive/10 hover:text-destructive"
-              >
-                <IconTrash2 />
-              </button>
             </DropdownMenuItem>
           ))}
           <DropdownMenuSeparator />
+          {/* Deleting is its own submenu of items: a button inside a menu item can't be reached by keyboard. */}
+          {views.views.length > 0 && (
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <IconTrash2 /> {text.deleteViews}
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className="w-56">
+                {views.views.map((view) => (
+                  <DropdownMenuItem
+                    key={view.id}
+                    variant="destructive"
+                    aria-label={text.deleteView(view.name)}
+                    onClick={() => views.remove(view.id)}
+                  >
+                    <span className="truncate">{view.name}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          )}
           <DropdownMenuItem disabled={!changed} onClick={() => setNaming(true)}>
             <IconSave /> {text.saveCurrentView}
           </DropdownMenuItem>
@@ -108,16 +118,16 @@ export function ViewsMenu() {
           </DialogHeader>
           <DialogBody>
           <form
-            id="grid-save-view"
+            id={formId}
             onSubmit={(e) => {
               e.preventDefault();
               save();
             }}
             className="space-y-2"
           >
-            <Label htmlFor="grid-view-name">{text.viewName}</Label>
+            <Label htmlFor={inputId}>{text.viewName}</Label>
             <Input
-              id="grid-view-name"
+              id={inputId}
               autoFocus
               maxLength={60}
               placeholder={text.viewNamePlaceholder}
@@ -130,7 +140,7 @@ export function ViewsMenu() {
             <Button variant="outline" onClick={() => setNaming(false)}>
               {text.cancel}
             </Button>
-            <Button type="submit" form="grid-save-view" disabled={!name.trim()}>
+            <Button type="submit" form={formId} disabled={!name.trim()}>
               {text.saveView}
             </Button>
           </DialogFooter>

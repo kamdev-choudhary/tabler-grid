@@ -15,10 +15,11 @@ import {
 } from "../../../icons/glyphs.ts";
 import type { IconComponent } from "../../../icons/create-icon.tsx";
 import { useGrid } from "../../core/context.ts";
-import { formatCount } from "../../core/locale.ts";
+import { formatCount as formatCountIn, gridLocale } from "../../core/locale.ts";
 
 /** Row counts and, in pages mode, rows-per-page and page navigation. */
 export function GridFooter() {
+  const gridValue = useGrid();
   const {
     table,
     data,
@@ -28,7 +29,9 @@ export function GridFooter() {
     pageSizeOptions,
     selection,
     text,
-  } = useGrid();
+  } = gridValue;
+  const locale = gridLocale(gridValue);
+  const formatCount = (n: number) => formatCountIn(n, locale);
   const { pageIndex, pageSize } = grid.state.pagination;
   const total = serverSide ? data.rowCount : table.getRowCount();
   const filteredOut =
@@ -42,8 +45,8 @@ export function GridFooter() {
   let summary: string;
   if (infinite)
     summary = serverSide
-      ? text.rowsLoaded(formatCount(data.rows.length), totalLabel)
-      : text.rowCount(formatCount(total));
+      ? text.rowsLoaded(data.rows.length, total, formatCount(data.rows.length), totalLabel)
+      : text.rowCount(total, formatCount(total));
   else if (total === 0) summary = text.noRows;
   else {
     const from = pageIndex * pageSize + 1;
@@ -64,7 +67,7 @@ export function GridFooter() {
         )}
         {selection.ids.length > 0 && (
           <span className="text-foreground tabular-nums">
-            {text.footerSelected(formatCount(selection.ids.length))}
+            {text.footerSelected(selection.ids.length, formatCount(selection.ids.length))}
           </span>
         )}
         {data.isFetchingNextPage && (
@@ -165,7 +168,8 @@ function PageButton({
       disabled={disabled}
       onClick={onClick}
     >
-      <Glyph />
+      {/* First/previous/next/last point the reading direction. */}
+      <Glyph className="rtl:-scale-x-100" />
     </Button>
   );
 }

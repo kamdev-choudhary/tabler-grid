@@ -104,6 +104,8 @@ type Baseline = {
   urlKey: string | undefined;
   /** Whether the URL (or the columns) have been applied for these keys. */
   ready: boolean;
+  /** The URL's state as read (unfiltered), reused when the columns change. */
+  fromUrl: unknown;
   /** Defaults from the columns + `initialState` (what Reset goes back to). */
   start: GridState;
   /** `start` + the URL: people's changes are measured from here. */
@@ -145,7 +147,7 @@ export function useGridState<T>(options: {
   // read in a layout effect below, so hydration sees the markup the server made.
   const [baseline, setBaseline] = useState<Baseline>(() => {
     const start = makeStart(options.columns);
-    return { fields, urlKey, ready: urlKey === undefined, start, base: start };
+    return { fields, urlKey, ready: urlKey === undefined, fromUrl: undefined, start, base: start };
   });
   const { start } = baseline;
   const [internal, setInternal] = useState(baseline.start);
@@ -185,20 +187,25 @@ export function useGridState<T>(options: {
     if (baseline.fields === fields && baseline.urlKey === urlKey && baseline.ready) return;
     const { columns, pageSizeOptions } = latest.current;
     const nextStart = baseline.fields === fields ? baseline.start : makeStart(columns);
-    const nextBase = urlKey
-      ? mergeGridState(nextStart, readUrlState(urlKey), columns, pageSizeOptions)
-      : nextStart;
+    // The URL as read for this key (it's since been rewritten from the filtered state).
+    const fromUrl = !urlKey
+      ? undefined
+      : baseline.ready && baseline.urlKey === urlKey
+        ? baseline.fromUrl
+        : readUrlState(urlKey);
+    const nextBase = mergeGridState(nextStart, fromUrl, columns, pageSizeOptions);
     const changed = diffGridState(baseline.base, current.current);
     const next = mergeGridState(nextBase, changed, columns, pageSizeOptions);
-    setBaseline({ fields, urlKey, ready: true, start: nextStart, base: nextBase });
+    setBaseline({ fields, urlKey, ready: true, fromUrl, start: nextStart, base: nextBase });
     if (!same(next, current.current)) commit(next);
     // makeStart reads the latest options; only these keys decide when to derive again.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [baseline, fields, urlKey, commit]);
 
   useEffect(() => {
-    // Not before the URL was read for this key (that would erase it).
-    if (urlKey && baseline.ready && baseline.urlKey === urlKey)
+    // Not before the URL was read for this key, nor before there are columns (that would erase
+    // state about columns that haven't arrived yet).
+    if (urlKey && baseline.ready && baseline.urlKey === urlKey && baseline.fields !== "[]")
       writeUrlState(urlKey, diffGridState(start, state));
   }, [urlKey, baseline, start, state]);
 

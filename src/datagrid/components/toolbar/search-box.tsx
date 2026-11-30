@@ -4,7 +4,7 @@ import {
   IconSearch,
   IconX,
 } from "../../../icons/glyphs.ts";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useGrid } from "../../core/context.ts";
 import { useDebouncedCallback } from "../../hooks/use-debounced-callback.ts";
 
@@ -32,14 +32,26 @@ export function SearchBox() {
   }
 
   const clear = () => {
+    // A search typed a moment ago is still waiting to apply: drop it, or it comes back.
+    commit.cancel();
     setDraft("");
     grid.set("search", "");
   };
+
+  // Escape closes the box: focus goes back to the button that opened it.
+  const trigger = useRef<HTMLButtonElement>(null);
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (open || !refocus.current) return;
+    refocus.current = false;
+    trigger.current?.focus();
+  }, [open]);
 
   if (!open)
     return (
       <Tooltip label={text.search}>
         <Button
+          ref={trigger}
           type="button"
           variant="ghost"
           size="icon-sm"
@@ -53,7 +65,7 @@ export function SearchBox() {
     );
 
   return (
-    <div className="relative w-56 animate-in fade-in-0 slide-in-from-right-2 duration-150">
+    <div className="relative w-56 animate-in fade-in-0 slide-in-from-end-2 duration-150">
       <IconSearch
         size={16}
         className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground"
@@ -76,8 +88,13 @@ export function SearchBox() {
         }}
         onKeyDown={(e) => {
           if (e.key !== "Escape") return;
+          e.preventDefault();
           if (draft) clear();
-          else setOpen(false);
+          else {
+            commit.cancel();
+            refocus.current = true;
+            setOpen(false);
+          }
         }}
         onBlur={(e) => {
           // Not when focus moves to the clear button inside.

@@ -1,10 +1,15 @@
-import type { GridFilterItem, GridFilterOperator } from "../../contract.ts";
+import {
+  isFilterItemComplete,
+  type GridFilterItem,
+  type GridFilterOperator,
+} from "../../contract.ts";
 import { Badge } from "../../../ui/badge.tsx";
 import { Button } from "../../../ui/button.tsx";
 import { Tooltip } from "../../../ui/tooltip.tsx";
 import {
   Popover,
   PopoverContent,
+  PopoverTitle,
   PopoverTrigger,
 } from "../../../ui/popover.tsx";
 import {
@@ -19,7 +24,8 @@ import {
   IconPlus,
   IconX,
 } from "../../../icons/glyphs.ts";
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
+import { formatCount, gridLocale } from "../../core/locale.ts";
 import { useGrid } from "../../core/context.ts";
 import type { AnyRow } from "../../core/features.ts";
 import {
@@ -49,7 +55,8 @@ export function FilterPanel({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { grid, columns, props, text } = useGrid();
+  const gridValue = useGrid();
+  const { grid, columns, props, text } = gridValue;
   const LOGIC_ITEMS = [
     { value: "and", label: text.filterLogicAnd },
     { value: "or", label: text.filterLogicOr },
@@ -88,6 +95,21 @@ export function FilterPanel({
     );
 
   const active = filters.items.length;
+  // The badge counts what's filtering, like the chips: not conditions still being filled in.
+  const complete = filters.items.filter(isFilterItemComplete).length;
+
+  // Removing a condition moves focus to the next one's remove button, or to "Add filter".
+  const list = useRef<HTMLDivElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const focusAfterRemove = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const index = focusAfterRemove.current;
+    if (index === null) return;
+    focusAfterRemove.current = null;
+    const buttons = list.current?.querySelectorAll<HTMLElement>("[data-filter-remove]");
+    const next = buttons?.[Math.min(index, buttons.length - 1)];
+    (next ?? addButton.current)?.focus();
+  });
 
   return (
     <Popover
@@ -108,17 +130,22 @@ export function FilterPanel({
               variant="ghost"
               size="icon-sm"
               className="relative text-muted-foreground hover:text-foreground aria-expanded:text-foreground"
-              aria-label={active > 0 ? text.filtersActive(String(active)) : text.filters}
+              data-grid-filters-trigger=""
+              aria-label={
+                complete > 0
+                  ? text.filtersActive(complete, formatCount(complete, gridLocale(gridValue)))
+                  : text.filters
+              }
             />
           }
         >
           <IconListFilter aria-hidden="true" />
-          {active > 0 && (
+          {complete > 0 && (
             <Badge
               className="absolute -end-1 -top-1 h-4 min-w-4 rounded-full border-2 border-card px-1 text-[10px] leading-none tabular-nums"
               aria-hidden="true"
             >
-              {active}
+              {formatCount(complete, gridLocale(gridValue))}
             </Badge>
           )}
         </PopoverTrigger>
@@ -128,7 +155,10 @@ export function FilterPanel({
         className="w-[min(40rem,calc(100vw-2rem))] p-0"
       >
         <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
-          <p className="font-medium text-foreground">{text.filters}</p>
+          {/* Names the panel (aria-labelledby). */}
+          <PopoverTitle className="font-medium text-foreground">
+            {text.filters}
+          </PopoverTitle>
           {active > 1 && props.enableFilterLogic !== false && (
             <Select
               items={LOGIC_ITEMS}
@@ -159,7 +189,7 @@ export function FilterPanel({
           )}
         </div>
 
-        <div className="max-h-[50vh] space-y-2 overflow-y-auto p-4">
+        <div ref={list} className="max-h-[50vh] space-y-2 overflow-y-auto p-4">
           {active === 0 && (
             <p className="text-sm text-muted-foreground">
               {text.filtersEmpty}
@@ -251,10 +281,12 @@ export function FilterPanel({
                   variant="ghost"
                   size="icon-sm"
                   className="shrink-0"
+                  data-filter-remove=""
                   aria-label={text.removeFilterOn(headerName(column))}
-                  onClick={() =>
-                    setItems((items) => items.filter((_, i) => i !== index))
-                  }
+                  onClick={() => {
+                    focusAfterRemove.current = index;
+                    setItems((items) => items.filter((_, i) => i !== index));
+                  }}
                 >
                   <IconX />
                 </Button>
@@ -265,6 +297,7 @@ export function FilterPanel({
 
         <div className="flex items-center justify-between gap-2 border-t px-4 py-3">
           <Button
+            ref={addButton}
             variant="ghost"
             size="sm"
             disabled={filterable.length === 0}
@@ -278,7 +311,10 @@ export function FilterPanel({
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => setItems(() => [])}
+              onClick={() => {
+                focusAfterRemove.current = 0;
+                setItems(() => []);
+              }}
             >
               {text.clearAllFilters}
             </Button>

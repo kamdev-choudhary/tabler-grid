@@ -143,7 +143,11 @@ function asText(column: Column): Column {
     : column;
 }
 
-/** Empty, as the client sees it: null or only whitespace (SQL trim() strips spaces only). */
+/**
+ * Empty, as the client sees it: null or only whitespace. One difference remains: SQL trim()
+ * strips spaces only, JavaScript's trim() also tabs and line breaks, so a cell of only tabs or
+ * newlines is blank on the client but not here.
+ */
 const blank = (column: Column, type: GridColumnType): SQL =>
   type === "text" || type === "select"
     ? (or(isNull(column), sql`trim(${asText(column)}) = ''`) as SQL)

@@ -16,11 +16,13 @@ import {
 } from "../../../icons/glyphs.ts";
 import { useGrid } from "../../core/context.ts";
 import { headerName } from "../../core/format.ts";
-import { formatCount } from "../../core/locale.ts";
+import { formatCount, gridLocale } from "../../core/locale.ts";
 
 /** Show or hide columns, and put columns back how they started. */
 export function ColumnsMenu() {
-  const { table, grid, text } = useGrid();
+  const gridValue = useGrid();
+  const { table, grid, text } = gridValue;
+  const locale = gridLocale(gridValue);
   const columns = table
     .getAllLeafColumns()
     .filter((c) => c.columnDef.meta?.column && c.getCanHide());
@@ -35,11 +37,12 @@ export function ColumnsMenu() {
               variant="ghost"
               size="icon-sm"
               className="relative text-muted-foreground hover:text-foreground aria-expanded:text-foreground"
+              data-grid-columns-trigger=""
               aria-label={
                 hidden > 0
                   ? text.columnsShown(
-                      formatCount(columns.length - hidden),
-                      formatCount(columns.length),
+                      formatCount(columns.length - hidden, locale),
+                      formatCount(columns.length, locale),
                     )
                   : text.columns
               }

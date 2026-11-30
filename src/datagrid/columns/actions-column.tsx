@@ -54,13 +54,19 @@ export type RowAction = {
 export function actionsColumn<TRow>({
   label,
   items,
+  field = "actions",
 }: {
   /** Names the row for screen readers: "Actions for {label}". */
   label: (row: TRow) => string;
   items: (row: TRow) => RowAction[];
+  /**
+   * The column's field (its id). Default "actions"; set another when the data has an
+   * `actions` field or the grid has two actions columns.
+   */
+  field?: string;
 }): GridColumn<TRow> {
   return {
-    field: "actions",
+    field,
     headerName: "",
     width: 48,
     pinned: "start",
@@ -87,14 +93,17 @@ function RowActions({ actions, rowLabel }: { actions: RowAction[]; rowLabel: str
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={text.actionsFor(rowLabel)}
+        // The cell is the grid's tab stop; Enter there opens this menu.
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors duration-200 ease-standard outline-none hover:bg-foreground/8 hover:text-foreground active:bg-foreground/12 focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:bg-foreground/8 data-popup-open:text-foreground"
       >
         <IconEllipsisVertical />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-48">
-        {actions.map((action) => (
-          <Fragment key={action.label}>
+        {actions.map((action, i) => (
+          // Labels can repeat (two "Remove"s): the position keeps keys apart.
+          <Fragment key={`${i}:${action.label}`}>
             {action.separatorBefore && <DropdownMenuSeparator />}
             <DropdownMenuItem
               variant={action.destructive ? "destructive" : "default"}

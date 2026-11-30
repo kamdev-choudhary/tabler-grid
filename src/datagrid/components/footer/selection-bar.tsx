@@ -3,11 +3,13 @@ import {
   IconX,
 } from "../../../icons/glyphs.ts";
 import { useGrid } from "../../core/context.ts";
-import { formatCount } from "../../core/locale.ts";
+import { formatCount, gridLocale } from "../../core/locale.ts";
 
 /** Shown while rows are selected: how many, the app's bulk actions, and clear. */
 export function SelectionBar() {
-  const { selection, props, canSelectAll, selectAll, data, text } = useGrid();
+  const grid = useGrid();
+  const { selection, props, canSelectAll, selectAll, data, text } = grid;
+  const locale = gridLocale(grid);
   if (selection.ids.length === 0 && !selection.allMatching) return null;
 
   return (
@@ -16,7 +18,11 @@ export function SelectionBar() {
       className="flex min-h-12 flex-wrap items-center gap-2 border-b bg-secondary px-3 py-1.5 text-sm text-secondary-foreground motion-safe:animate-in motion-safe:fade-in"
     >
       <span className="ps-1 pe-1 font-medium tabular-nums">
-        {text.selectionCount(formatCount(selection.matchingCount), selection.allMatching)}
+        {text.selectionCount(
+          selection.matchingCount,
+          formatCount(selection.matchingCount, locale),
+          selection.allMatching,
+        )}
       </span>
       {canSelectAll && (
         <Button
@@ -25,7 +31,7 @@ export function SelectionBar() {
           className="hover:bg-secondary-foreground/8 active:bg-secondary-foreground/12"
           onClick={selectAll}
         >
-          {text.selectAllMatching(formatCount(data.rowCount))}
+          {text.selectAllMatching(data.rowCount, formatCount(data.rowCount, locale))}
         </Button>
       )}
       <Button

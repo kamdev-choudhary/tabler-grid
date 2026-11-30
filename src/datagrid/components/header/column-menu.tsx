@@ -19,14 +19,23 @@ import {
   IconRotateCcw,
 } from "../../../icons/glyphs.ts";
 import { cn } from "../../../cn.ts";
+import { useRef } from "react";
 import { useGrid, useGridUi } from "../../core/context.ts";
 import type { GridTableColumn } from "../../core/features.ts";
 import { headerName } from "../../core/format.ts";
 
 /** The ⋮ menu on a column header: sort, filter, group, pin, hide, reset width. */
-export function ColumnMenu({ column }: { column: GridTableColumn }) {
+export function ColumnMenu({
+  column,
+  highlighted = false,
+}: {
+  column: GridTableColumn;
+  /** Sorted or filtered: keep the button visible, not only on hover. */
+  highlighted?: boolean;
+}) {
   const { flags, grid, text } = useGrid();
   const { openFilters } = useGridUi();
+  const trigger = useRef<HTMLButtonElement>(null);
   const def = column.columnDef.meta?.column;
   if (!def) return null;
 
@@ -48,11 +57,18 @@ export function ColumnMenu({ column }: { column: GridTableColumn }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
+        ref={trigger}
         aria-label={text.columnMenu(headerName(def))}
+        // The header cell is the tab stop; Alt+ArrowDown or F2 there opens this.
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         className={cn(
           "flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-[opacity,background-color] duration-200 ease-standard",
-          "opacity-0 group-hover/header:opacity-100 hover:bg-foreground/8 hover:text-foreground active:bg-foreground/12 focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none data-popup-open:bg-foreground/8 data-popup-open:text-foreground data-popup-open:opacity-100",
+          // Hidden until hover, except where there's no hover (touch), when the header has
+          // keyboard focus, or when the column is sorted or filtered.
+          !highlighted &&
+            "opacity-0 group-hover/header:opacity-100 group-focus-within/header:opacity-100 [@media(hover:none)]:opacity-100",
+          "hover:bg-foreground/8 hover:text-foreground active:bg-foreground/12 focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none data-popup-open:bg-foreground/8 data-popup-open:text-foreground data-popup-open:opacity-100",
         )}
       >
         <IconEllipsisVertical />
@@ -96,12 +112,14 @@ export function ColumnMenu({ column }: { column: GridTableColumn }) {
           <>
             {pinned !== "start" && (
               <DropdownMenuItem onClick={() => column.pin("start")}>
-                <IconArrowLeftToLine /> {text.pinToStart}
+                <IconArrowLeftToLine className="rtl:-scale-x-100" />{" "}
+                {text.pinToStart}
               </DropdownMenuItem>
             )}
             {pinned !== "end" && (
               <DropdownMenuItem onClick={() => column.pin("end")}>
-                <IconArrowRightToLine /> {text.pinToEnd}
+                <IconArrowRightToLine className="rtl:-scale-x-100" />{" "}
+                {text.pinToEnd}
               </DropdownMenuItem>
             )}
             {pinned && (
@@ -117,7 +135,17 @@ export function ColumnMenu({ column }: { column: GridTableColumn }) {
           </DropdownMenuItem>
         )}
         {column.getCanHide() && (
-          <DropdownMenuItem onClick={() => column.toggleVisibility(false)}>
+          <DropdownMenuItem
+            onClick={() => {
+              // The menu's button goes with the column: hand focus to the Columns button,
+              // where it can be shown again.
+              const columnsButton = trigger.current
+                ?.closest("[data-tablergrid]")
+                ?.querySelector<HTMLElement>("[data-grid-columns-trigger]");
+              column.toggleVisibility(false);
+              if (columnsButton) setTimeout(() => columnsButton.focus(), 0);
+            }}
+          >
             <IconEyeOff /> {text.hideColumn}
           </DropdownMenuItem>
         )}
