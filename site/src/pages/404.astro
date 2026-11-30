@@ -1,0 +1,15 @@
+---
+import Base from "../layouts/Base.astro";
+import { url } from "../lib.ts";
+---
+
+<Base title="Page not found · tablergrid" description="This page doesn't exist.">
+  <main class="mx-auto max-w-7xl px-4 py-32 sm:px-6">
+    <h1 class="font-display text-5xl font-extrabold tracking-tight">This page doesn't exist</h1>
+    <p class="mt-4 text-lg text-muted-foreground">
+      The link may be old, or the page may have moved. Try the <a class="text-cobalt underline" href={url("docs")}
+        >documentation</a
+      > or the <a class="text-cobalt underline" href={url()}>home page</a>.
+    </p>
+  </main>
+</Base>

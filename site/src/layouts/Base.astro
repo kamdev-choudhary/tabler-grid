@@ -1,0 +1,102 @@
+---
+import "../styles/global.css";
+import { NPM, REPO, url } from "../lib.ts";
+
+interface Props {
+  title: string;
+  description: string;
+  current?: "home" | "docs";
+}
+const { title, description, current } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href={url("favicon.svg")} />
+    <link rel="sitemap" href={url("sitemap-index.xml")} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script is:inline>
+      try {
+        const saved = localStorage.getItem("theme");
+        if (saved === "dark" || (!saved && matchMedia("(prefers-color-scheme: dark)").matches))
+          document.documentElement.classList.add("dark");
+      } catch {}
+    </script>
+  </head>
+  <body class="flex min-h-dvh flex-col">
+    <a
+      href="#content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2"
+      >Skip to content</a
+    >
+    <header class="sticky top-0 z-30 border-b border-rule bg-paper/90 backdrop-blur">
+      <div class="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
+        <a href={url()} class="flex items-center gap-2.5 font-display text-lg font-bold tracking-tight">
+          <img src={url("favicon.svg")} alt="" class="size-7" width="28" height="28" />
+          tablergrid
+        </a>
+        <nav aria-label="Main" class="ms-auto flex items-center gap-1 text-sm">
+          <a
+            class="rounded-md px-3 py-2 hover:bg-accent aria-[current=page]:font-semibold"
+            href={url("docs")}
+            aria-current={current === "docs" ? "page" : undefined}>Docs</a
+          >
+          <a class="rounded-md px-3 py-2 hover:bg-accent" href={REPO}>GitHub</a>
+          <a class="hidden rounded-md px-3 py-2 hover:bg-accent sm:block" href={NPM}>npm</a>
+          <button
+            type="button"
+            id="theme-toggle"
+            class="rounded-md px-3 py-2 hover:bg-accent"
+            aria-label="Dark theme"
+            aria-pressed="false">Dark</button
+          >
+        </nav>
+      </div>
+    </header>
+    <div id="content" class="flex-1">
+      <slot />
+    </div>
+    <footer class="border-t border-rule">
+      <div
+        class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-10 text-sm text-muted-foreground sm:px-6"
+      >
+        <span>MIT licensed.</span>
+        <a class="hover:text-foreground" href={url("docs")}>Documentation</a>
+        <a class="hover:text-foreground" href={REPO}>Source on GitHub</a>
+        <a class="hover:text-foreground" href={NPM}>tablergrid on npm</a>
+        <a class="hover:text-foreground" href="https://tabler.io/icons">Icons from Tabler</a>
+      </div>
+    </footer>
+    <script>
+      const button = document.getElementById("theme-toggle")!;
+      const sync = () => {
+        const dark = document.documentElement.classList.contains("dark");
+        button.textContent = dark ? "Light" : "Dark";
+        button.setAttribute("aria-pressed", String(dark));
+      };
+      sync();
+      button.addEventListener("click", () => {
+        const dark = document.documentElement.classList.toggle("dark");
+        try {
+          localStorage.setItem("theme", dark ? "dark" : "light");
+        } catch {}
+        sync();
+      });
+    </script>
+  </body>
+</html>
