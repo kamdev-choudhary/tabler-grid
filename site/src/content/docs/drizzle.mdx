@@ -15,7 +15,7 @@ pnpm add drizzle-orm zod
 
 ```ts title="api/shipments.ts"
 import { count, sql } from "drizzle-orm";
-import { gridRequestSchema } from "tablergrid/contract";
+import { gridRequestSchema } from "tablergrid/zod";
 import { GRID_COUNT_LIMIT, gridQuery, GridQueryError, toGridPage, type DrizzleGridColumn } from "tablergrid/drizzle";
 import { db } from "./db";
 import { shipments } from "./schema";

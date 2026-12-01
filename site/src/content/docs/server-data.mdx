@@ -129,7 +129,7 @@ Each page is cached under `["shipments", request]`, so `queryClient.invalidateQu
 `encodeGridRequest` turns the request into query parameters: `page`, `pageSize`, `sort` (`field:asc,field:desc`), `filters` (JSON) and `search`. On the server, `gridRequestSchema` parses them back and checks them:
 
 ```ts title="api/shipments.ts"
-import { gridRequestSchema } from "tablergrid/contract";
+import { gridRequestSchema } from "tablergrid/zod";
 
 export async function GET(req: Request) {
   const request = gridRequestSchema.parse(Object.fromEntries(new URL(req.url).searchParams));

@@ -1,7 +1,7 @@
 /**
  * The request a server-side grid sends to `fetchRows`: page, sort, filters and search.
  * `toListParams` (./server-adapter.ts) maps it onto simple page/perPage/q/sort/dir params.
- * Zod schemas for servers are in ./schema.ts (`tablergrid/contract`); this file has no dependencies.
+ * Zod schemas for servers are in ./schema.ts (`tablergrid/zod`); this file has no dependencies.
  */
 
 // ---------------------------------------------------------------------------------------------
