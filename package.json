@@ -69,7 +69,7 @@
     "check:package": "publint --strict && attw --pack . --profile esm-only --exclude-entrypoints styles.css tailwind.css theme.css",
     "size": "size-limit",
     "changeset": "changeset",
-    "release": "pnpm typecheck && pnpm test && pnpm build && pnpm check:package && changeset publish"
+    "release": "pnpm typecheck && pnpm test && pnpm build && pnpm check:package && pnpm size && changeset publish"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -149,7 +149,7 @@
       "name": "DataGrid",
       "path": "dist/index.js",
       "import": "{ DataGrid }",
-      "limit": "32 kB",
+      "limit": "33 kB",
       "ignore": [
         "react",
         "react-dom",

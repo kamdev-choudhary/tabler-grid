@@ -2,8 +2,11 @@ name: Release
 
 # On main: if there are changesets, open or update a "Version packages" pull request.
 # Merging that pull request publishes the new version to npm with provenance.
+# Runs only after CI passes on main, so a red build is never published.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
 
 concurrency: release-${{ github.ref }}
@@ -15,9 +18,12 @@ permissions:
 
 jobs:
   release:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v5
         with:
