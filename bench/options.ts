@@ -5,7 +5,7 @@
  */
 export const LIGHT = { time: 1000, warmupTime: 250 };
 export const HEAVY = { time: 2000, warmupTime: 500, iterations: 10, warmupIterations: 3 };
-
+ 
 /**
  * Per-benchmark options for the heavy ones: a full garbage collection before every sample
  * (untimed), so one sample doesn't pay for the garbage the previous ones left. This is most of
